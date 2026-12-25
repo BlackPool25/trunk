@@ -1,62 +1,64 @@
 # Trunk Design System
 
-App: **Trunk** — *Storage, accounted for.*
-Package: `dev.shreyas.storageauditor` · Platform: Android 11–16, Jetpack Compose, Material 3 Expressive (material3 1.5.0 via Compose BOM 2026.12.00)
-Design direction: **Calm Grove** (chosen 2026-12-25)
+**Trunk** — *Storage, accounted for.*
+Android 11–16 · Jetpack Compose · Material 3 Expressive (`material3 1.5.0`, Compose BOM `2026.12.00`).
+Visual direction: **Calm Grove**.
 
-## 0. Research Log
+## 0. References and research
 
-- **Embedded references:** shortlisted Raycast (utility chrome, keyboard-speed feel), Linear (precision/density), Notion/Claude (warm editorial). No Layer B brand was applied verbatim because curated web brand systems do not carry Android Material 3 Expressive tokens; loaded Layer A/execution discipline from `frontend`, `better-colors`, `better-typography`, `better-layout`, `better-ui`, `better-motion`, `better-writing`, `better-accessibility`, `better-interface`, `emil-design-eng`. Android-specific research: Material 3 Expressive stable in `material3 1.5.0` (verified BOM `2026.12.00` → material3 1.5.0, ui 1.13.1), Material motion physics (springs), Android haptics design principles, Vico 3.3.1 reviewed (not used), custom Canvas squarified treemap chosen, OFL fonts from `google/fonts`.
-- **ui-ux-db lookup:** ran `search.py` for a "storage analyzer audit utility dashboard calm premium warm" Jetpack Compose design system; it suggested Liquid Glass + Lora/Raleway — rejected as generic and off-brief.
-- **Lazyweb:** skipped (not run); substituted searxng web research on Material 3 Expressive, Android storage utilities, haptics, and user complaints.
-- **Imagen drafts:** attempted 3 mockup generations (Home / Explore / Clean); image provider returned a quota/billing error; user chose to skip mockups and implement directly. Tokens and screen composition below are the contract.
-- **Naming research:** five app-naming patterns (borrowed real word, plain-benefit, compound, invented, keyword-forward); "Trunk" chosen (keepsake trunk + tree trunk, 5 letters, verbable, fits grove direction).
+- **Android design baseline:** Material 3 Expressive (research: 46 studies, 18k+ participants) — spring-based `MotionScheme`, expressive button groups/toggle groups/split buttons, shape morphing, `LoadingIndicator`, wavy progress, Material Shapes. Guidance applied: one hero per screen, keep lists and navigation familiar, dense tools should default to routine motion and use expressive motion for hero moments only.
+- **Fonts (OFL 1.1, bundled):** Bricolage Grotesque, Instrument Sans, Geist Mono (`google/fonts`, licenses in `docs/licenses/fonts/`). No runtime font download because the app has no internet permission.
+- **Icons:** Material Symbols / Material Icons vector paths (Apache-2.0) exported as local drawables; no icon library dependency and no emoji as icons.
+- **Charts:** a custom Compose Canvas implementation is used for the storage bar and the squarified treemap (arriving with Explore); Vico 3.3.1 was evaluated and not needed.
+- **Naming:** "Trunk" — keepsake trunk and tree trunk; five letters, verbable, fits the grove direction.
 
 ## 1. Atmosphere & Identity
 
-A quiet, well-kept storage instrument: warm sage-paper surfaces, deep pine for action, clay for the money moment ("reclaimable"), soft rounded geometry, and precise mono figures. It should feel like a trusted ledger for your phone — calm, legible, honest — never like a "booster" or a junk-sweeper. **Signature:** the rounded **treemap** ("the Trunk map") and the **segmented storage bar** with the big tabular free-space figure. One hero per screen; lists, filters and navigation stay familiar.
+A quiet, well-kept storage instrument: warm sage-paper surfaces, deep pine for action, clay for the reclaimable moment, soft rounded geometry and precise mono figures. It should feel like a trusted ledger for your phone — calm, legible, honest — never like a "booster" or a junk-sweeper.
+
+**Signature:** the rounded **treemap** ("the Trunk map", arrives with Explore) and the **segmented storage bar** anchored by the large tabular free-space figure. One hero per screen; lists, filters and navigation stay familiar.
 
 **Voice:** plain, concrete, numbers-first, honest.
-- Sentence case everywhere; buttons are verb-first (`Scan storage`, `Move to Trash`, `Purge 4.2 GB`).
+- Sentence case; verb-first buttons (`Scan storage`, `Move to Trash`, `Purge 4.2 GB`).
 - Numbers over adjectives: `Reclaimable 12.4 GB · after trash purge`, not "Huge savings!".
-- Honest labels: `Everything else` explains apps/system/protected; `Originals are in Trash — restore for 30 days`.
-- No "junk", no "boost", no "optimize your phone", no exclamation marks, no "Oops", no "successfully", no "Please", no "Are you sure?", no OK/Yes/No buttons, no emoji.
+- Honest labels: `Everything else` explains apps/system/protected data; `Originals are in Trash — restore for 30 days`.
+- Never: "junk", "boost", "optimize your phone", exclamation marks, "Oops", "successfully", "Please", "Are you sure?", OK/Yes/No dialog buttons, emoji, marketing fluff.
 - Errors say what failed and the next step: `Scan didn't finish: <reason>. Try again.`
-- Vocabulary (one word per thing): Trash, Move to Trash, Purge, Reclaimable, Compress, Archive, Keep, Protected, Backup, Scan.
+- One word per thing: Trash, Move to Trash, Purge, Reclaimable, Compress, Archive, Keep, Protected, Backup, Scan.
 
 ## 2. Color
 
-### Palette — semantic roles (Calm Grove)
+### Semantic palette (Calm Grove)
 
 | Role | Token | Light | Dark | Usage |
 |---|---|---|---|---|
-| Background | `--bg` | `#F3F6F0` | `#0F1512` | App canvas (sage paper / forest night) |
+| Background | `--bg` | `#F3F6F0` | `#0F1512` | App canvas |
 | Surface | `--surface` | `#FCFEFB` | `#16201A` | Cards, sheets, nav bar |
 | Surface raised | `--surface-raised` | `#E6EDE3` | `#1E2B23` | Info cards, icon tiles, tracks |
 | Outline | `--outline` | `#C9D5C5` | `#3A4A40` | Hairline borders, dividers |
 | Outline strong | `--outline-strong` | `#75857B` | `#6B7C71` | Input/control boundaries (≥3:1) |
 | Ink | `--ink` | `#14201A` | `#E8F0E8` | Primary text |
 | Ink muted | `--ink-muted` | `#56655B` | `#A2B3A7` | Secondary text, captions |
-| Primary | `--primary` | `#1D6B4C` | `#8BD8B1` | Filled primary actions, active indicator |
-| On primary | `--on-primary` | `#FFFFFF` | `#003822` | Text/icons on primary |
-| Primary container | `--primary-container` | `#C6E9D4` | `#1E4D36` | Selected nav pill, tonal fills, brand mark |
+| Primary | `--primary` | `#1D6B4C` | `#8BD8B1` | Filled primary actions, active states |
+| On primary | `--on-primary` | `#FFFFFF` | `#003822` | Content on primary |
+| Primary container | `--primary-container` | `#C6E9D4` | `#1E4D36` | Selected nav pill, tonal fills |
 | On primary container | `--on-primary-container` | `#052F1C` | `#C6E9D4` | Content on primary container |
-| Secondary | `--secondary` | `#53685C` | `#B8CFC0` | Supporting actions/tiles |
+| Secondary | `--secondary` | `#53685C` | `#B8CFC0` | Supporting tones |
 | Secondary container | `--secondary-container` | `#D7E7DB` | `#3A4D41` | Folder tiles, tonal chips |
 | On secondary container | `--on-secondary-container` | `#111F18` | `#D4E8DA` | Content on secondary container |
-| Tertiary (reclaim accent) | `--accent` | `#B4501F` | `#FFB18F` | Clay: reclaimable, savings, highlights |
-| Tertiary container | `--accent-container` | `#FFDBCA` | `#5A2A12` | Reclaim chips/cards |
+| Tertiary / reclaim accent | `--accent` | `#B4501F` | `#FFB18F` | Clay: reclaimable, savings, highlights |
+| Tertiary container | `--accent-container` | `#FFDBCA` | `#5A2A12` | Reclaim chips and cards |
 | On tertiary container | `--on-accent-container` | `#3A1200` | `#FFDBCA` | Content on accent container |
 | Error | `--error` | `#B3261E` | `#FFB4AB` | Failures and destructive emphasis |
-| Error container | `--error-container` | `#F9DEDC` | `#93000A` | Error cards/banner backgrounds |
+| Error container | `--error-container` | `#F9DEDC` | `#93000A` | Error cards and banners |
 | On error container | `--on-error-container` | `#410E0B` | `#FFDAD6` | Error text on container |
 | Scrim | `--scrim` | `#000000` | `#000000` | Modal scrims |
 
-**Measured contrast (WCAG relative luminance, computed 2026-12-25):** light ink/bg 15.39, ink/surface 16.55, muted/surface 6.08, muted/raised 5.16, onPrimary/primary 6.44, onPrimaryContainer/primaryContainer 11.20, onAccentContainer/accentContainer 12.82, accent/surface 5.04, error/surface 6.45. Dark ink/surface 14.38, muted/surface 7.60, muted/raised 6.70, onPrimary/primary 7.90, onAccentContainer/accentContainer 9.15, accent/surface 9.51, error/surface 9.85. All body/label pairs pass 4.5:1; large text and UI graphics pass 3:1. Re-measure after any change.
+**Measured contrast (WCAG relative luminance, computed 2026-12-25):** light ink/bg 15.39, ink/surface 16.55, muted/surface 6.08, muted/raised 5.16, onPrimary/primary 6.44, onPrimaryContainer/primaryContainer 11.20, onAccentContainer/accentContainer 12.82, accent/surface 5.04, error/surface 6.45. Dark ink/surface 14.38, muted/surface 7.60, muted/raised 6.70, onPrimary/primary 7.90, onAccentContainer/accentContainer 9.15, accent/surface 9.51, error/surface 9.85. All body/label pairs meet 4.5:1; large text and UI graphics meet 3:1. Re-measure pairs after any token change.
 
 ### Category tones
 
-Categories always pair color with an icon and a text label (never color alone). Each category has `fill` (bars, dots, small glyph accents; on light ≥3:1 vs surface), `container` (icon tile / treemap cell background), and `onContainer` (icon/text on container).
+Categories always pair color with an icon and a text label. `fill` is used for bars and dots (≥3:1 against the surface on light); `container` + `onContainer` are used for icon tiles and treemap cells.
 
 | Category | Light fill / container / onContainer | Dark fill / container / onContainer | Measured onContainer/container (L / D) |
 |---|---|---|---|
@@ -70,14 +72,15 @@ Categories always pair color with an icon and a text label (never color alone). 
 | Other | `#7B857C` / `#E5EAE5` / `#232A24` | `#B9C4BA` / `#26302A` / `#E4EBE5` | 12.07 / 11.25 |
 
 ### Rules
-- Color tokens only; no raw hex in components. Add a role here before using a new color.
-- One filled primary action per view. Tertiary/clay is the reclaim/savings accent — never error; error is reserved for failures and destructive controls.
-- Fixed brand palette is the default. An optional Settings toggle "Use wallpaper colors" (off by default, later plan) maps dynamic Material You colors onto the same roles; category tones stay fixed so the map stays legible.
-- Treemap cells use `container` + `onContainer`; bars/dots use `fill`.
+
+- Components use semantic tokens only; no raw hex. New roles are added to the table first.
+- One filled primary action per view. Clay (`--accent`) marks reclaimable/savings highlights; error is reserved for failures and destructive controls.
+- Fixed brand palette by default. An optional Settings toggle "Use wallpaper colors" (off by default, later release) can map dynamic Material You colors onto the same roles; category tones stay fixed so the map stays legible.
+- Treemap cells use `container` + `onContainer`; bars and dots use `fill`.
 
 ## 3. Typography
 
-Three bundled OFL variable families (licences in `docs/licenses/fonts/`): justified because the product's identity is **instrument data** (mono) + **calm editorial** (display) + **clear UI** (sans).
+Three bundled OFL variable families (licenses in `docs/licenses/fonts/`):
 - Display: **Bricolage Grotesque** (`res/font/bricolage_grotesque.ttf`)
 - UI/body: **Instrument Sans** (`res/font/instrument_sans.ttf`)
 - Data: **Geist Mono** (`res/font/geist_mono.ttf`)
@@ -85,96 +88,109 @@ Three bundled OFL variable families (licences in `docs/licenses/fonts/`): justif
 | Role | Compose style | Family | Size / line / weight | Tracking | Usage |
 |---|---|---|---|---|---|
 | Hero figure | `displayLarge` | Geist Mono | 46 / 50 / 500 | -0.02em | Free-space figure only |
-| Brand title | `displaySmall` | Bricolage | 34 / 40 / 600 | -0.01em | Large brand moments (future) |
-| Screen title | `headlineMedium` | Bricolage | 28 / 34 / 600 | -0.01em | Screen and app-bar titles (`Trunk`, `Explore`) |
+| Brand title | `displaySmall` | Bricolage | 34 / 40 / 600 | -0.01em | Large brand moments |
+| Screen title | `headlineMedium` | Bricolage | 28 / 34 / 600 | -0.01em | Screen and app-bar titles |
 | Section | `titleLarge` | Instrument Sans | 20 / 26 / 600 | 0 | Section headings |
-| Row/card title | `titleMedium` | Instrument Sans | 17 / 23 / 600 | 0 | Category/folder names |
+| Row/card title | `titleMedium` | Instrument Sans | 17 / 23 / 600 | 0 | Category and folder names |
 | Body large | `bodyLarge` | Instrument Sans | 16 / 24 / 400 | 0 | Onboarding and lead copy |
 | Body | `bodyMedium` | Instrument Sans | 15 / 22 / 400 | 0 | Standard copy |
-| Caption | `bodySmall` | Instrument Sans | 13 / 18 / 400 | 0 | Meta, helper text |
+| Caption | `bodySmall` | Instrument Sans | 13 / 18 / 400 | 0 | Meta and helper text |
 | Button | `labelLarge` | Instrument Sans | 15 / 20 / 600 | 0.1sp | Primary/tonal buttons |
 | Label | `labelMedium` | Instrument Sans | 13 / 17 / 500 | 0 | Chips, small controls |
 | Micro label | `labelSmall` | Instrument Sans | 12 / 16 / 500 | 0.2sp | Nav labels, dense labels |
-| Overline | `labelSmall` + 1.2sp | Instrument Sans | 12 / 16 / 500 | 0.3em-ish (1.2sp) | Only tiny uppercase labels (`FREE SPACE`) |
+| Overline | `labelSmall` + 1.2sp | Instrument Sans | 12 / 16 / 500 | 1.2sp | Only small uppercase labels (`FREE SPACE`) |
 | Data | `MonoStyle` | Geist Mono | 13 / 18 / 500 | 0 | Sizes, counts, paths, index stats |
 
 ### Rules
-- Tabular figures for everything numeric: Geist Mono is fixed-width by design; the hero figure uses it so digits never shift.
-- No weight below 400 under 18sp. Weights 500–600 carry hierarchy; never fake bold.
-- Sentence case everywhere; uppercase only for the micro-label pattern (≤ 12sp) with positive tracking.
-- Body copy ≥ 15sp on mobile; respect system font scale up to 200% — no fixed-height text containers; dense rows ellipsize (1 line) with the full value reachable in a detail sheet.
+
+- Tabular figures for every number: Geist Mono is fixed-width, so digits never shift.
+- No weight below 400 under 18 sp; 500–600 carry hierarchy.
+- Sentence case; uppercase only for the micro-label pattern (≤ 12 sp) with positive tracking.
+- Body copy ≥ 15 sp on mobile; respect font scale up to 200% (no fixed-height text containers); dense rows ellipsize on one line and the full value is reachable in a detail sheet.
 - Typographic punctuation in UI strings: `…`, `·`, `—`, `’`.
 
 ## 4. Spacing & Layout
 
-- Base unit **4dp**. Tokens: `2, 4, 8, 12, 16, 20, 24, 32, 48`.
-- Screen gutter **16dp**; card padding **20–24dp** (hero 24, info 16); within-group gap 4–8dp, between groups 20–32dp; section title padding top 8 / bottom 4.
-- Shapes: `extraSmall 8dp` · `small 12dp` · `medium 20dp` · `large 28dp` · `extraLarge 36dp`. Cards **28dp**; info cards **20dp**; icon tiles **14dp** (44×44dp); nav bar **32dp**; primary buttons **pill 28dp**, height **56dp**; sheets top corners **28dp**.
-- Touch targets ≥ **48dp** (rows ≥ 56dp, nav 64dp, buttons 56dp); icon tiles 44dp sit inside padded rows.
-- Edge-to-edge: `enableEdgeToEdge()`, content applies `statusBarsPadding()`, bottom bar applies `navigationBarsPadding()`; Scaffold content insets are zero and padding comes from the bar measurement.
-- IA — **4-tab floating pill bottom bar:** `Home` (hero + breakdown + scan), `Explore` (treemap map, filters, browser), `Clean` (duplicates, similar photos, WhatsApp, compress, archive), `History` (scans, reclaims, jobs, trash). Home hosts the primary scan action; one primary per screen.
-- **Home composition (top→bottom):** brand header ("Trunk" + tagline) → HeroCard (overline, hero figure, free-of line, segmented bar, accounting summary line, 56dp primary Scan button, progress/status line) → optional error card → "What's in your storage" category rows → "Biggest folders" rows (root excluded) → "Everything else" info card → footnote (index stats, freed so far).
-- **Explore composition (Plan 2):** header + `Map · List` ButtonGroup + search; breadcrumb chips; rounded treemap hero (~44% viewport) with 4–6dp gaps and 6–10dp cell radius; linked child list; filter sheet; selection transforms bottom bar into contextual pill (`N selected · X GB`).
-- **Clean composition (Plan 2+):** reclaimable hero card + stacked action rows with tonal icon tiles; review sheets before any job.
-- Rules: one hero per screen; one primary action; content wraps naturally (no fixed heights for text blocks); long strings ellipsize with a way to the full value; RTL uses logical start/end padding.
+- Base unit **4 dp**; tokens `2, 4, 8, 12, 16, 20, 24, 32, 48`.
+- Screen gutter **16 dp**; card padding 20–24 dp (hero 24, info 16); gaps inside a group 4–8 dp, between groups 20–32 dp; section headings top 8 / bottom 4.
+- Shapes: `extraSmall 8dp` · `small 12dp` · `medium 20dp` · `large 28dp` · `extraLarge 36dp`. Cards 28 dp; info cards 20 dp; icon tiles 14 dp (44×44 dp); bottom bar 32 dp; primary buttons pill 28 dp, height 56 dp; sheets top corners 28 dp.
+- Touch targets ≥ 48 dp (rows ≥ 56 dp, nav 64 dp, buttons 56 dp).
+- Edge-to-edge: `enableEdgeToEdge()`; content applies `statusBarsPadding()`; bottom bar applies `navigationBarsPadding()`; Scaffold content insets are zero and spacing comes from bar measurement.
+- **4-tab floating pill bottom bar:** Home · Explore · Clean · History. Home owns the primary scan action.
+- **Home composition:** brand header → HeroCard (overline, hero figure, free-of line, segmented bar, accounting line, Scan button, progress/status line) → optional error card → "What's in your storage" rows → "Biggest folders" rows (root excluded) → "Everything else" card → footnote (reclaim total, index stats).
+- **Explore composition (v0.2):** header + `Map · List` group + search; breadcrumb chips; treemap hero (~44% viewport, 4–6 dp gaps, 6–10 dp cell radius); linked child list; filter sheet; contextual selection bar.
+- **Clean composition (v0.2+):** reclaimable hero card + stacked action rows with tonal icon tiles; review sheets before every job.
+- Content wraps naturally; long strings truncate with a path to the full value; RTL uses logical start/end padding.
 
 ## 5. Components
 
-Implemented in M1 (code in `ui/`):
-- **TrunkBottomBar** — floating `Surface` (radius 32dp, surface, shadow 10dp, 8dp vertical / 16dp horizontal margin) wrapping a 64dp Row of 4 tabs (22dp icon + 12sp label, 4dp inner padding, selected tab gets a 28dp-radius `primaryContainer` pill). States: selected / unselected / pressed (selectable ripple). Accessibility: `selectableGroup`, each tab `Role.Tab` with visible label; icons decorative (`contentDescription = null`); 64dp targets. Motion: standard selection change now; shared indicator spring in M2. Layout: fixed bottom chrome owned by `Scaffold.bottomBar`.
-- **HeroCard** — `Surface` radius 28dp, `--surface`, 1dp `--outline` at 45% alpha. Structure: overline → `displayLarge` figure → "free of …" → `StorageBar` → accounting summary line → 56dp pill primary `Button` → status line. States: loading (`—`, "Reading storage…"), populated, scanning (disabled button with 18dp indeterminate ring + "Scanning…", indeterminate rounded 6dp progress bar, live `N files seen · size · folder`), empty (no scan: helper line "Trunk reads file names, sizes and dates only. Nothing leaves your phone."), error (separate `ErrorCard`). Accessibility: figure and summary are plain text; button label changes to "Scanning…" while disabled. Motion: standard press ripple; expressive spring on data change and reclaim chip is a Plan 2 enhancement (hero update moment).
-- **StorageBar** — Canvas, 14dp tall, fully rounded pill segments with 3dp gaps; segments = categories (`fill`, descending) + Everything else (`--outline`) + Free (`--surface-variant`); skips segments narrower than gap; empty state draws one `--surface-variant` pill. Accessibility: never the only carrier — the summary line states the same numbers in text. No animation in M1.
-- **CategoryRow** — 44dp tonal icon tile (`container` + `onContainer` glyph) + title (`titleMedium`) + meta (`bodySmall`: "N files · P% of your files") + 4dp proportion bar (track `--surface-variant`, fill category `fill`, rounded ends) + right-aligned mono size. States: default only in M1; becomes pressable filter in M2. Accessibility: icon decorative; all values textual.
-- **FolderRow** — 44dp `secondaryContainer` tile with folder glyph + folder name (`titleMedium`, 1-line ellipsis) + relative path (`bodySmall`, ellipsis; "Internal storage" for root) + right column mono size and file count. States: default; pressable in M2.
-- **InfoCard** ("Everything else") / **ErrorCard** — `Surface` radius 20dp, `surfaceVariant` at 55% or `errorContainer`; title + body text. Shows only when a scan exists (`storageTotal > 0`).
-- **PrimaryButton** — 56dp, pill, `primary`/`onPrimary`; disabled `primaryContainer`/`onPrimaryContainer`; loading variant with ring; label sentence-case verb-first.
-- **OnboardingScreen** — brand mark (72dp circle, `primaryContainer`, folder glyph), "Trunk" + tagline, lead copy, "One permission" info card, 56dp "Grant All Files Access" button, "Can't find the toggle? Open App Info" text button; re-checks permission on resume; settings-intent falls back to App Info if the OEM lacks the direct intent.
-- **SectionTitle / FirstScanNote / FootNote** — typography and tonal patterns above.
+### Implemented (v0.1)
 
-Planned shared primitives (must be added here before/with implementation in later plans): Treemap canvas, FilterChipGroup, BottomSheetReview, SelectionBar, JobProgressSheet, UndoSnackbar, ComparePager.
+- **TrunkBottomBar** — floating `Surface` (32 dp radius, surface, 10 dp shadow, 16 dp horizontal / 8 dp vertical margins) around a 64 dp Row of four tabs: 22 dp icon + 12 sp label using `selectable` with `Role.Tab` inside a `selectableGroup`. Selected tab gets a 28 dp-radius `primaryContainer` pill and `onPrimaryContainer` content; unselected uses `onSurfaceVariant`; 64 dp targets; icons decorative. Press ripple from the selectable interaction; the shared indicator spring is planned for v0.2.
+- **HeroCard** — `Surface` 28 dp radius, `--surface`, 1 dp `--outline` at 45% alpha. Structure: overline → `displayLarge` figure → "free of …" → `StorageBar` → accounting summary → 56 dp pill primary `Button` → status line. States: loading (`—`, "Reading storage…"), populated, scanning (disabled button with 18 dp ring + "Scanning…"; indeterminate 6 dp rounded progress bar; live seen count/bytes/folder), empty (privacy helper line), error (separate `ErrorCard`). Accessibility: all values are text; button label switches to "Scanning…" while disabled. Motion: standard press ripple; the expressive spring on data change and the reclaim chip arrive with v0.2.
+- **StorageBar** — Canvas, 14 dp high, pill segments with 3 dp gaps: category fills in descending size, then Everything else (`--outline`), then Free (`--surface-variant`); segments narrower than a gap are skipped; empty state is one `--surface-variant` pill. Never the only cue: the accounting summary states the same numbers. Static in v0.1.
+- **CategoryRow** — 44 dp tonal icon tile + `titleMedium` label + caption "N files · P% of your files" + 4 dp proportion bar (track `--surface-variant`, fill category `fill`) + mono size. Default state only in v0.1; becomes a filter shortcut in v0.2.
+- **FolderRow** — 44 dp `secondaryContainer` folder tile, folder name (`titleMedium`, one-line ellipsis), relative path (`bodySmall`, ellipsis; "Internal storage" for root), right column with mono size and file count.
+- **InfoCard** ("Everything else") and **ErrorCard** — `Surface` 20 dp radius, `surfaceVariant` at 55% or `errorContainer`, title + body. InfoCard only appears once a scan exists.
+- **PrimaryButton** — 56 dp pill, `primary`/`onPrimary`; disabled `primaryContainer`/`onPrimaryContainer`; loading variant with ring; verb-first sentence-case label.
+- **OnboardingScreen** — 72 dp brand circle (`primaryContainer`, folder glyph), "Trunk" + tagline, lead copy, "One permission" card, 56 dp "Grant All Files Access" button, "Can't find the toggle? Open App Info" text button. Re-checks permission on resume; falls back to App Info settings when the direct intent is unavailable.
+- **SectionTitle / FirstScanNote / FootNote** — typographic and tonal patterns from §3–§4.
+
+### Planned shared primitives (to be added here when built)
+
+Treemap canvas · FilterChipGroup · BottomSheetReview · SelectionBar · JobProgressSheet · UndoSnackbar · ComparePager.
 
 ## 6. Motion & Interaction
 
-Theme uses `MaterialExpressiveTheme` with `MotionScheme.standard()` for routine UI; hero/success moments opt into expressive spring specs explicitly.
+`MaterialExpressiveTheme` with `MotionScheme.standard()` for routine UI; expressive spring specs are used explicitly for hero and success moments.
 
 | Type | Value | Usage |
 |---|---|---|
-| Press | scale `0.96` (future interactive surfaces), ripple, 100–150ms ease-out | Buttons, rows, tabs |
-| Standard | spring specs from `MotionScheme.standard()`, ~200–300ms | Tab change, sheet open, list updates |
-| Expressive hero | `MotionScheme.expressive()` spatial spring, ~400–600ms, no bounce > subtle | Scan complete hero update, reclaim chip, treemap zoom (Plan 2), job success |
-| Fade | opacity 150–200ms ease-out | Content swaps, reduced-motion fallback |
+| Press | ripple; scale `0.96` on custom surfaces; 100–150 ms ease-out | Buttons, rows, tabs |
+| Standard | `MotionScheme.standard()` springs, ~200–300 ms | Tab change, sheet open, list updates |
+| Expressive hero | `MotionScheme.expressive()` spatial spring, ~400–600 ms, no bounce | Scan-complete hero update, reclaim chip, treemap zoom, job success |
+| Fade | opacity 150–200 ms ease-out | Content swaps, reduced-motion fallback |
 
-Rules: motion only for state change, spatial continuity or feedback; never per-tap decoration; skip entrance animations on first mount; only one hero moment per screen; every animated change leaves a static cue (label/icon/color). **Reduced motion** (system animator scale 0 / remove animations) → crossfade only, no movement, treemap zoom becomes instant breadcrumb swap. Haptics: `HapticFeedbackConstants.CONFIRM` on completed scan/cleanup, `REJECT` on failure, `CLOCK_TICK`/`GESTURE_END` sparingly for selection; respect system touch-vibration setting (Plan 2).
+Rules: motion only for state change, spatial continuity or feedback; never per-tap decoration; no entrance animations on first mount; one hero moment per screen; every animated change leaves a static cue (label, icon, color). **Reduced motion:** when the system animator scale is off / remove animations is on, only crossfades run; treemap zoom becomes an instant breadcrumb swap. **Haptics:** confirm on completed scan/cleanup, reject on failure, light tick for selection; respects system touch-vibration settings.
 
-**Sound pack (optional, off by default):** 3 original short OGG assets played via `SoundPool` (`USAGE_ASSISTANCE_SONIFICATION`, volume 0.5, only when ringer mode is NORMAL):
-1. `settle` — scan complete: soft two-note wooden pluck (~250ms)
-2. `sweep` — cleanup complete: low airy whoosh + soft chime (~400ms)
-3. `return` — restore from trash: warm pop (~150ms)
-Never on taps/scrolls; toggle in Settings default OFF; respects silent/vibrate; assets and synthesis script recorded in `res/raw/` + `docs/` when added (Plan 2/M4). If the toggle is off, zero audio is loaded.
+**Sound pack (optional, off by default, arrives with Clean/Trash):** three original short OGG sounds via `SoundPool` (`USAGE_ASSISTANCE_SONIFICATION`, volume 0.5, only when ringer mode is normal):
+1. `settle` — scan complete: soft two-note wooden pluck (~250 ms)
+2. `sweep` — cleanup complete: low airy whoosh with soft chime (~400 ms)
+3. `return` — restore from trash: warm pop (~150 ms)
+
+Never on taps or scrolling. Toggle in Settings defaults to off; silent/vibrate mode suppresses audio; when off, no audio is loaded.
 
 ## 7. Depth & Surface
 
-**Strategy: tonal-shift + hairline borders (no glass, no gradients, no drop shadows on content).**
+**Strategy: tonal shift + hairline borders; no glass, no gradients, no shadows on content.**
 
 | Level | Light | Dark | Usage |
 |---|---|---|---|
 | Canvas | `#F3F6F0` | `#0F1512` | Background |
-| Card | `#FCFEFB` + 1dp `#C9D5C5` at 45% | `#16201A` + 1dp `#3A4A40` at 45% | Hero, sheets, content cards |
+| Card | `#FCFEFB` + 1 dp `#C9D5C5` at 45% | `#16201A` + 1 dp `#3A4A40` at 45% | Hero, sheets, content cards |
 | Raised tonal | `#E6EDE3` (55–100%) | `#1E2B23` | Info cards, tracks, tonal fills |
-| Floating chrome | `#FCFEFB`, shadow 10dp, radius 32dp | `#16201A`, shadow 10dp | Bottom nav bar only |
+| Floating chrome | `#FCFEFB`, 10 dp shadow, 32 dp radius | `#16201A`, 10 dp shadow | Bottom nav bar only |
 
-Density: comfortable; card radius 28dp with inner tiles 14dp (concentric: 28 = 14 + ~12 padding visual); no nested cards inside cards without a tonal shift.
+Density is comfortable; concentric radii (28 dp card with 14 dp tiles inside ~12 dp padding); no card inside a card without a tonal shift.
 
-## 8. Accessibility Constraints & Accepted Debt
+## 8. Accessibility
 
-**Constraints (apply to every screen):** WCAG 2.2 AA targets — text contrast ≥ 4.5:1, large text & UI graphics ≥ 3:1 (measured pairs in §2); touch targets ≥ 48dp with ≥ 8dp separation (bottom bar tabs ≥ 64dp height, icon buttons 48dp); color is never the only cue (category = color + icon + label; states = text/icon); TalkBack names: all controls have visible text labels or a descriptive `contentDescription` naming the action; decoding/DB never on main thread; text scales up to 200% without clipping (fixed heights only for buttons/tiles/nav); reduced-motion and silent-mode honored; destructive actions go to Trash with undo.
+WCAG 2.2 AA targets apply to every screen:
 
-**Accepted debt (recorded at acceptance, not silent):**
+- Text contrast ≥ 4.5:1, large text and UI graphics ≥ 3:1 (measured pairs in §2).
+- Touch targets ≥ 48 dp with separation (nav tabs 64 dp, buttons 56 dp, icon buttons 48 dp).
+- Color is never the only carrier: categories pair color with icon and label; the storage bar has a textual summary; states use text/icon.
+- TalkBack: visible labels on controls; icons decorative unless they are the only control, in which case the accessible name names the action.
+- Decoding and database work never run on the main thread.
+- Text survives 200% font scale; fixed heights only on buttons, tiles and the nav bar.
+- Reduced motion and silent/vibrate modes are honored; destructive actions are reversible through Trash.
 
-| Item | Location | Why accepted | Owner / exit |
+Known limitations in v0.1:
+
+| Item | Location | Note | Target |
 |---|---|---|---|
-| Placeholder tabs for Explore, Clean, History | `ui/AppRoot.kt` | M1 scope is scan core + Home; placeholder copy names the next build | Plan 2 (M2) |
-| No expressive hero spring / press-scale yet | HeroCard, buttons | M1 prioritizes verified data pipeline; motion polish follows once screens exist | Plan 2 |
-| No dynamic-color toggle | Theme | Fixed Calm Grove palette for identity/contrast; optional wallpaper colors planned in Settings | Plan 2 |
-| No focus-ring/keyboard D-pad verification | App-wide | Touch-first phone target; instrumented/visual QA blocked on no attached device | Device QA in M2 with phone attached |
-| Sound pack not implemented | Settings/sound | Needs Clean/Trash flows to attach to; needs asset synthesis | Plan 2/4 |
+| Explore, Clean and History are placeholders | `ui/AppRoot.kt` | Current release focuses on scan core and Home; placeholder copy names the next release | v0.2 |
+| No expressive hero spring or custom press-scale yet | HeroCard, buttons | Follows once the remaining screens exist | v0.2 |
+| No dynamic-color ("wallpaper colors") toggle | Theme | Fixed Calm Grove palette keeps category tones legible | v0.2 |
+| No on-device visual QA yet | App-wide | No physical device was attached while building v0.1; run the checklist in `docs/testing.md` | next device run |
+| Sound pack not implemented | Settings | Needs the Clean and Trash flows to attach to | v0.2–v0.4 |
