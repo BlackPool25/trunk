@@ -1,8 +1,8 @@
 # Storage Auditor — Android Storage Audit & Cleanup App (Design)
 
 - Date: 2026-12-25
-- Status: Draft for approval (v3 — after builder check, user-problem research, compression/archive research, and three Q&A rounds)
-- Working name: **Storage Auditor** — package `dev.shreyas.storageauditor`
+- Status: Approved (v3) — implementation started; renamed **Trunk** (package stays `dev.shreyas.storageauditor`); visual system in `DESIGN.md`; Plan 1 (`docs/superpowers/plans/2026-12-25-foundation-scan-core.md`) implemented through M1 code
+- Working name: **Trunk** — package `dev.shreyas.storageauditor`
 - Project folder: `~/projects/android-storage-auditor`
 
 ## 1. Intent and why
@@ -81,7 +81,8 @@ From the user (multiple-choice Q&A):
 - Compression/archive follow-ups: archive grouping default Year (picker offers Year/Quarter/Month/Custom); destination choice per job; ZIP only; default compressible-only with media opt-in; prompt to purge verified originals when space is tight; **WAV→FLAC included in v1**.
 
 My calls (call out if you disagree):
-- Package `dev.shreyas.storageauditor`, app name "Storage Auditor", minSdk 30 / compile+target 36.
+- Package `dev.shreyas.storageauditor`, app name **Trunk** ("Storage, accounted for."), minSdk 30 / targetSdk 36 / compileSdk 37.2 (required by Compose BOM 2026.12.00).
+- Visual design (2026-12-25, see `DESIGN.md`): Calm Grove direction (sage paper, deep pine, clay reclaim accent); Material 3 Expressive theme (material3 1.5.0, standard motion for routine, expressive spring for hero moments); bundled OFL fonts Bricolage Grotesque (display) + Instrument Sans (UI) + Geist Mono (data); 4-tab floating pill nav (Home · Explore · Clean · History); rounded squarified treemap as Explore hero (Plan 2); optional 3-sound pack (off by default) with haptics; all buttons pill/rounded; fixed brand palette by default (optional wallpaper-colors toggle later). Mockup image generation was skipped by user decision (image quota failure); DESIGN.md tokens/layout are the contract.
 - Trash at `Android/media/<pkg>/.trash` + JSONL sidecar index; default retention 30 days; purge expired on app open (auto-purge ON) + explicit buttons.
 - No INTERNET permission; no analytics; no network deps.
 - Video presets: Balanced = cap 1080p, HEVC if HW encoder else H.264, ~0.06 bits/pixel (HEVC) / ~0.09 (H.264) × fps clamped, audio AAC 128k, skip unless predicted savings ≥ 25%; Save space = 720p same formula; Fit under size = CBR targeted at size (16 MB/50 MB/custom) with resolution ladder and 1 retry at 0.85×.

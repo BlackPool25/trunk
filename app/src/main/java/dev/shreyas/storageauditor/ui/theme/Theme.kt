@@ -1,10 +1,8 @@
 package dev.shreyas.storageauditor.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
@@ -32,11 +30,8 @@ fun StorageAuditorTheme(
             typography = TrunkTypography,
             shapes = TrunkShapes,
             // Calm Grove: standard motion for routine UI; hero moments use expressive specs explicitly.
-            motionScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MotionScheme.standard() else MotionScheme.standard(),
+            motionScheme = MotionScheme.standard(),
             content = content,
         )
     }
 }
-
-@Composable
-fun TrunkThemePreview(content: @Composable () -> Unit) = MaterialTheme(content = content)
