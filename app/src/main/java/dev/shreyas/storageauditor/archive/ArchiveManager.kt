@@ -161,16 +161,7 @@ class ArchiveManager(
                 errors.add("${file.name} is outside shared storage")
                 continue
             }
-            var entryName = sanitizeEntryName(relative)
-            if (!usedNames.add(entryName)) {
-                var suffix = 2
-                var candidate = "$entryName ($suffix)"
-                while (!usedNames.add(candidate)) {
-                    suffix++
-                    candidate = "$entryName ($suffix)"
-                }
-                entryName = candidate
-            }
+            val entryName = ArchiveNames.uniqueEntry(usedNames, ArchiveNames.sanitizeEntry(relative))
             entries.add(entryName to file)
         }
         if (entries.isEmpty()) {
@@ -308,11 +299,6 @@ class ArchiveManager(
 
     private fun sanitizeBaseName(name: String): String =
         name.replace('/', '-').replace('\\', '-').trim().ifEmpty { "Archive" }
-
-    private fun sanitizeEntryName(relativePath: String): String {
-        val parts = relativePath.split('/', '\\').filter { it.isNotEmpty() && it != "." && it != ".." }
-        return parts.joinToString("/").ifEmpty { "file" }
-    }
 
     private fun verifyZip(zipFile: File, expectedSizes: List<Long>) {
         ZipFile(zipFile).use { zip ->

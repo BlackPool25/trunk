@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.shreyas.storageauditor.clean.CleanAnalyzer
+import dev.shreyas.storageauditor.clean.PhotoPicks
 import dev.shreyas.storageauditor.clean.SimilarGroup
+import dev.shreyas.storageauditor.data.AppPreferences
 import dev.shreyas.storageauditor.data.db.AppDatabase
 import dev.shreyas.storageauditor.data.db.BrowseFileRow
 import dev.shreyas.storageauditor.scan.IndexRefresher
@@ -35,6 +37,8 @@ data class SimGroupState(
 data class SimilarUiState(
     val loading: Boolean = true,
     val groups: List<SimGroupState> = emptyList(),
+    val recentCutoff: Long = 0L,
+    val recentGuardDays: Int = 0,
     val busy: Boolean = false,
     val confirm: Boolean = false,
     val snackbar: ReviewSnackbar? = null,
@@ -50,6 +54,7 @@ class SimilarViewModel(private val app: Application) : AndroidViewModel(app) {
     private val db = AppDatabase.get(app)
     private val analyzer = CleanAnalyzer(db)
     private val trash = TrashManager(app, db)
+    private val prefs = AppPreferences(app)
 
     private val _state = MutableStateFlow(SimilarUiState())
     val state: StateFlow<SimilarUiState> = _state.asStateFlow()
@@ -66,6 +71,8 @@ class SimilarViewModel(private val app: Application) : AndroidViewModel(app) {
             val groups = withContext(Dispatchers.IO) {
                 runCatching { analyzer.loadSimilarGroups() }.getOrDefault(emptyList())
             }
+            val guardDays = prefs.recentGuardDays
+            val cutoff = if (guardDays > 0) System.currentTimeMillis() - guardDays * DAY_MS else 0L
             _state.update { s ->
                 val previous = s.groups.associateBy { it.group.key }
                 val next = groups.map { group ->
@@ -73,13 +80,14 @@ class SimilarViewModel(private val app: Application) : AndroidViewModel(app) {
                     val validIds = group.photos.map { it.file.id }.toSet()
                     val defaultKeep = group.keepId.takeIf { it in validIds } ?: group.photos.first().file.id
                     val keepId = old?.keepId?.takeIf { it in validIds } ?: defaultKeep
-                    SimGroupState(
-                        group = group,
-                        keepId = keepId,
-                        extraKeepIds = old?.extraKeepIds.orEmpty().filter { it != keepId && it in validIds }.toSet(),
-                    )
+                    val extras = if (old == null) {
+                        PhotoPicks.defaultKeepExtras(group.photos.map { it.file.id to it.file.mtime }, keepId, cutoff)
+                    } else {
+                        old.extraKeepIds.filter { it != keepId && it in validIds }.toSet()
+                    }
+                    SimGroupState(group = group, keepId = keepId, extraKeepIds = extras)
                 }
-                s.copy(loading = false, groups = next)
+                s.copy(loading = false, groups = next, recentCutoff = cutoff, recentGuardDays = guardDays)
             }
         }
     }
@@ -187,4 +195,9 @@ class SimilarViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun nextSnackbar(message: String, canUndo: Boolean): ReviewSnackbar =
         ReviewSnackbar(++snackbarSeq, message, canUndo)
+
+
+    private companion object {
+        const val DAY_MS = 24L * 60 * 60 * 1000
+    }
 }

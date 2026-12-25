@@ -24,6 +24,8 @@ Covers pure logic without a device:
 | `SimilarityTest` | dHash, Hamming distance, combined dHash + pHash lookalike rule, burst grouping, aspect/time rejection, transitive clusters |
 | `PhotoHashTest` | pHash stability under uniform brightness/contrast change, structure separation, dHash on gradients, 32×32 luma grid |
 | `PhotoQualityTest` | Sharp texture vs blurred copy scores, low-contrast scenes not labelled blurry, exposure/lighting ordering, blur thresholds, resolution/detail bounds |
+| `PhotoPicksTest` | Recent-file guard: recent non-keepers kept by default, keeper excluded, disabled guard, zero mtime |
+| `ArchiveNamesTest` | ZIP entry sanitising (traversal, absolute paths, backslashes), collision suffixing before the extension |
 | `SquarifyTest` | Treemap layout covers the unit square, keeps indices, no overlaps |
 | `PeriodsTest` | Year / Quarter / Month buckets, ZIP names, month grouping and year rollover |
 | `VideoPresetsTest` | Preset caps/bitrates, Fit-under bitrate math, non-negative estimates |
@@ -78,11 +80,12 @@ Run on a physical phone with USB debugging on, Android 11–16, using **copies o
 ## Verified so far
 
 - Host: JDK 21, Gradle wrapper 9.6.0, Android SDK platform 37.2 installed.
-- `./gradlew :app:testDebugUnitTest` → **79 tests pass** (scan core, storage-bar segmentation, savings and ZIP estimates, similarity clustering, squarify treemap layout, period buckets, video presets).
+- `./gradlew :app:testDebugUnitTest` → **85 tests pass** (scan core, storage-bar segmentation, savings and ZIP estimates, similarity clustering, squarify treemap layout, period buckets, video presets).
 - `./gradlew :app:assembleDebug` → builds `app/build/outputs/apk/debug/app-debug.apk`.
 - `./gradlew :app:assembleRelease` → builds a minified unsigned `app-release-unsigned.apk`; zipalign + apksigner produce the signed `dist/trunk-1.3.0.apk` (4.7 MB, versionCode 10).
 - `./gradlew :app:assembleDebugAndroidTest` → instrumented tests compile.
 - `./gradlew :app:compileDebugKotlin` clean with Media3 Transformer 1.5.1 and ExifInterface 1.3.7.
+- `./gradlew :app:lintDebug` → **0 errors**, 23 benign warnings (dependency versions, targetSdk, KTX style).
 - **Not yet verified on a device:** connected tests, permission flow, real scans, thumbnails on large libraries, codecs/encoders (WebP, FLAC, video), archive extraction, Usage Access, sound playback, animations, screenshots and benchmarks. No performance numbers are claimed until those runs exist.
 
 ## Known gaps

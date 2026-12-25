@@ -40,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -114,7 +115,7 @@ fun AppCachesRoute(onBack: () -> Unit) {
     var granted by remember { mutableStateOf(hasUsageAccess(context)) }
     var loading by remember { mutableStateOf(false) }
     var apps by remember { mutableStateOf<List<AppCacheItem>>(emptyList()) }
-    var reloadKey by remember { mutableStateOf(0) }
+    var reloadKey by remember { mutableIntStateOf(0) }
     var showInfo by remember { mutableStateOf(false) }
 
     LifecycleResumeEffect(Unit) {
@@ -161,11 +162,7 @@ fun AppCachesRoute(onBack: () -> Unit) {
                             Spacer(Modifier.height(12.dp))
                             Button(
                                 onClick = {
-                                    val intent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
-                                    } else {
-                                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                                    }
+                                    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
                                     runCatching { context.startActivity(intent) }
                                         .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
                                 },

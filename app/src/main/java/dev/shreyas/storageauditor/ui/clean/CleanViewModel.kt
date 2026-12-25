@@ -101,7 +101,11 @@ class CleanViewModel(application: Application) : AndroidViewModel(application) {
                     val latest = db.scanDao().latest()
                     Loaded(suggestions, duplicates, similar, blurry, latest?.finishedAt ?: latest?.startedAt ?: 0L)
                 }.getOrNull()
-            } ?: return@launch
+            }
+            if (loaded == null) {
+                _state.update { it.copy(loading = false) }
+                return@launch
+            }
             _state.update {
                 it.copy(
                     loading = false,

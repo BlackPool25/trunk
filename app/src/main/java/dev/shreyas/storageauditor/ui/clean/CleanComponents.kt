@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -74,6 +75,8 @@ import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.sound.Sfx
 import dev.shreyas.storageauditor.ui.sound.SoundFx
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
+import java.text.SimpleDateFormat
+import java.util.Date
 
 fun BrowseFileRow.toBrowserFile(): BrowserFile =
     BrowserFile(id = id, name = name, path = path, size = size, alloc = alloc, mtime = mtime, category = category)
@@ -401,6 +404,13 @@ fun PickFileRow(
         animationSpec = tween(180),
         label = "pickBorder",
     )
+    val locale = LocalConfiguration.current.locales[0]
+    val fallbackMeta = remember(file.name, file.category, file.mtime, locale) {
+        buildString {
+            append(if (file.category == Category.OTHER) "File" else file.name.substringAfterLast('.', "").uppercase().ifEmpty { "File" })
+            if (file.mtime > 0) append(" · ").append(SimpleDateFormat("MMM d, yyyy", locale).format(Date(file.mtime)))
+        }
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -423,10 +433,7 @@ fun PickFileRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                meta ?: buildString {
-                    append(if (file.category == Category.OTHER) "File" else file.name.substringAfterLast('.', "").uppercase().ifEmpty { "File" })
-                    if (file.mtime > 0) append(" · ${java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.getDefault()).format(java.util.Date(file.mtime))}")
-                },
+                meta ?: fallbackMeta,
                 style = typography.bodySmall,
                 color = scheme.onSurfaceVariant,
                 maxLines = 1,

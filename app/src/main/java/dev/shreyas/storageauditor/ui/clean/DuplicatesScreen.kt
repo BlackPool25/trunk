@@ -193,6 +193,7 @@ fun DuplicatesScreen(
                             DuplicateGroupCard(
                                 state = group,
                                 root = root,
+                                recentCutoff = state.recentCutoff,
                                 enabled = !state.busy,
                                 onSetKeeper = { id -> onSetKeeper(group.group.key, id) },
                                 onToggleExtraKeep = { id -> onToggleExtraKeep(group.group.key, id) },
@@ -209,7 +210,7 @@ fun DuplicatesScreen(
     if (showInfo) {
         TrunkInfoSheet(
             title = "Duplicate files",
-            body = "Exact copies, grouped by identical content (size and SHA-256 hash). One copy per group is labelled Kept; the other copies are ticked for Trash. Tap a row to preview it, choose which copy to keep, or untick any copy you want to keep too. Space is freed only after you purge Trash.",
+            body = "Exact copies, grouped by identical content (size and SHA-256 hash). One copy per group is labelled Kept; the other copies are ticked for Trash. Tap a row to preview it, choose which copy to keep, or untick any copy you want to keep too. Copies changed within your recent-file guard window are left unticked in new groups. Space is freed only after you purge Trash.",
             onDismiss = { showInfo = false },
         )
     }
@@ -251,6 +252,7 @@ fun DuplicatesScreen(
 private fun DuplicateGroupCard(
     state: DupGroupState,
     root: String,
+    recentCutoff: Long,
     enabled: Boolean,
     onSetKeeper: (Long) -> Unit,
     onToggleExtraKeep: (Long) -> Unit,
@@ -287,6 +289,8 @@ private fun DuplicateGroupCard(
             state.group.files.forEach { file ->
                 val keeper = file.id == state.keepId
                 val selectedForTrash = !keeper && file.id !in state.extraKeepIds
+                val recentLeftUnticked = recentCutoff > 0 && file.mtime > 0 && file.mtime >= recentCutoff &&
+                    !keeper && file.id in state.extraKeepIds
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -307,7 +311,7 @@ private fun DuplicateGroupCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            fileMeta(file, root),
+                            fileMeta(file, root) + if (recentLeftUnticked) " · Recent — left unticked" else "",
                             style = typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                             maxLines = 1,

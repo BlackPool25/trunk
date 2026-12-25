@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.shreyas.storageauditor.clean.CleanAnalyzer
 import dev.shreyas.storageauditor.clean.DuplicateGroup
+import dev.shreyas.storageauditor.clean.PhotoPicks
 import dev.shreyas.storageauditor.core.SafePaths
 import dev.shreyas.storageauditor.core.StorageRoots
 import dev.shreyas.storageauditor.data.AppPreferences
@@ -38,6 +39,8 @@ data class DupGroupState(
 data class DuplicatesUiState(
     val loading: Boolean = true,
     val groups: List<DupGroupState> = emptyList(),
+    val recentCutoff: Long = 0L,
+    val recentGuardDays: Int = 0,
     val busy: Boolean = false,
     val confirm: Boolean = false,
     val snackbar: ReviewSnackbar? = null,
@@ -71,19 +74,22 @@ class DuplicatesViewModel(private val app: Application) : AndroidViewModel(app) 
             val groups = withContext(Dispatchers.IO) {
                 runCatching { analyzer.loadDuplicateGroups() }.getOrDefault(emptyList())
             }
+            val guardDays = prefs.recentGuardDays
+            val cutoff = if (guardDays > 0) System.currentTimeMillis() - guardDays * DAY_MS else 0L
             _state.update { s ->
                 val previous = s.groups.associateBy { it.group.key }
                 val next = groups.map { group ->
                     val old = previous[group.key]
                     val validIds = group.files.map { it.id }.toSet()
                     val keepId = old?.keepId?.takeIf { it in validIds } ?: group.files.first().id
-                    DupGroupState(
-                        group = group,
-                        keepId = keepId,
-                        extraKeepIds = old?.extraKeepIds.orEmpty().filter { it != keepId && it in validIds }.toSet(),
-                    )
+                    val extras = if (old == null) {
+                        PhotoPicks.defaultKeepExtras(group.files.map { it.id to it.mtime }, keepId, cutoff)
+                    } else {
+                        old.extraKeepIds.filter { it != keepId && it in validIds }.toSet()
+                    }
+                    DupGroupState(group = group, keepId = keepId, extraKeepIds = extras)
                 }
-                s.copy(loading = false, groups = next)
+                s.copy(loading = false, groups = next, recentCutoff = cutoff, recentGuardDays = guardDays)
             }
         }
     }
@@ -197,5 +203,10 @@ class DuplicatesViewModel(private val app: Application) : AndroidViewModel(app) 
         append("Moved $moved duplicate ${if (moved == 1) "copy" else "copies"} to Trash")
         if (bytes > 0) append(" · ${dev.shreyas.storageauditor.ui.format.ByteFormat.format(bytes)}")
         if (skipped > 0) append(" · $skipped skipped")
+    }
+
+
+    private companion object {
+        const val DAY_MS = 24L * 60 * 60 * 1000
     }
 }

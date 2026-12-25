@@ -118,7 +118,9 @@ class BasketViewModel(application: Application) : AndroidViewModel(application) 
             lastMovedIds = outcome.movedIds
             if (outcome.movedIds.isNotEmpty()) {
                 SoundFx.play(getApplication(), Sfx.TRASH)
-                SelectionBasket.clear()
+                // Only truly moved items leave the basket; skipped (protected/missing) items stay for review.
+                val movedPaths = outcome.movedPaths.toSet()
+                SelectionBasket.removeAll(items.filter { it.path in movedPaths }.map { it.id })
                 withContext(Dispatchers.IO) { runCatching { coordinator.scan() } }
             }
             val message = when {

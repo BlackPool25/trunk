@@ -207,8 +207,12 @@ class TrashManager(private val context: Context, private val db: AppDatabase) {
         if (dest.length() != source.length()) {
             dest.delete()
             false
+        } else if (source.delete()) {
+            true
         } else {
-            source.delete()
+            // Never leave an unrecorded duplicate behind if the source could not be removed.
+            dest.delete()
+            false
         }
     } catch (_: Exception) {
         dest.delete()

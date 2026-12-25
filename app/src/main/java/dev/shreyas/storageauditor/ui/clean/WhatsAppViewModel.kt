@@ -16,6 +16,7 @@ import dev.shreyas.storageauditor.ui.sound.Sfx
 import dev.shreyas.storageauditor.ui.sound.SoundFx
 import dev.shreyas.storageauditor.trash.TrashManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,6 +57,7 @@ class WhatsAppViewModel(private val app: Application) : AndroidViewModel(app) {
     val state: StateFlow<WhatsAppUiState> = _state.asStateFlow()
     private var snackbarSeq = 0L
     private var lastMovedIds: List<Long> = emptyList()
+    private var reloadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -65,8 +67,9 @@ class WhatsAppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun reload() {
-        viewModelScope.launch {
-            val filter = _state.value.filter
+        reloadJob?.cancel()
+        val filter = _state.value.filter
+        reloadJob = viewModelScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 runCatching {
                     val sources = dao.whatsAppBySource()

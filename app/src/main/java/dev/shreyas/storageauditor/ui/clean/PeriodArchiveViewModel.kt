@@ -11,6 +11,7 @@ import dev.shreyas.storageauditor.jobs.PeriodPlan
 import dev.shreyas.storageauditor.model.PeriodGranularity
 import dev.shreyas.storageauditor.scan.ScanCoordinator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +40,7 @@ class PeriodArchiveViewModel(private val app: Application) : AndroidViewModel(ap
     private val _state = MutableStateFlow(PeriodArchiveUiState())
     val state: StateFlow<PeriodArchiveUiState> = _state.asStateFlow()
     private var snackbarSeq = 0L
+    private var loadJob: Job? = null
 
     init {
         load()
@@ -47,7 +49,8 @@ class PeriodArchiveViewModel(private val app: Application) : AndroidViewModel(ap
 
     fun load(resetSelection: Boolean = true) {
         val current = _state.value
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             val groups = withContext(Dispatchers.IO) {
                 runCatching { PeriodGrouping.group(dao.periodBuckets(current.compressibleOnly), current.granularity) }
                     .getOrDefault(emptyList())

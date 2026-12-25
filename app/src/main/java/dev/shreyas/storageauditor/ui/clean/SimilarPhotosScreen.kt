@@ -191,6 +191,7 @@ fun SimilarPhotosScreen(
                     else -> items(state.groups, key = { it.group.key }) { group ->
                         SimilarGroupCard(
                             state = group,
+                            recentCutoff = state.recentCutoff,
                             enabled = !state.busy,
                             onSetKeeper = { id -> onSetKeeper(group.group.key, id) },
                             onToggleExtraKeep = { id -> onToggleExtraKeep(group.group.key, id) },
@@ -206,7 +207,7 @@ fun SimilarPhotosScreen(
     if (showInfo) {
         TrunkInfoSheet(
             title = "Similar photos",
-            body = "Lookalike and burst photos taken within a day of each other, grouped by a combined gradient (dHash) and structure (pHash) fingerprint. Every frame is rated at a fixed size for sharpness where detail should be (the clearest tiles, plus overall Laplacian variance and Tenengrad edge energy), lighting and resolution. The best-scoring photo is labelled Kept with the reason it won. Keep any other photo instead, tap one to preview it, or tick extras to move to Trash. Space is freed only after you purge Trash.",
+            body = "Lookalike and burst photos taken within a day of each other, grouped by a combined gradient (dHash) and structure (pHash) fingerprint. Every frame is rated at a fixed size for sharpness where detail should be (the clearest tiles, plus overall Laplacian variance and Tenengrad edge energy), lighting and resolution. The best-scoring photo is labelled Kept with the reason it won. Photos changed within your recent-file guard window are left unticked in new groups. Keep any other photo instead, tap one to preview it, or tick extras to move to Trash. Space is freed only after you purge Trash.",
             onDismiss = { showInfo = false },
         )
     }
@@ -254,6 +255,7 @@ fun SimilarPhotosScreen(
 @Composable
 private fun SimilarGroupCard(
     state: SimGroupState,
+    recentCutoff: Long,
     enabled: Boolean,
     onSetKeeper: (Long) -> Unit,
     onToggleExtraKeep: (Long) -> Unit,
@@ -300,11 +302,14 @@ private fun SimilarGroupCard(
                 items(state.group.photos, key = { it.file.id }) { photo ->
                     val keeper = photo.file.id == state.keepId
                     val selectedForTrash = !keeper && photo.file.id !in state.extraKeepIds
+                    val recentLeftUnticked = recentCutoff > 0 && photo.file.mtime > 0 && photo.file.mtime >= recentCutoff &&
+                        !keeper && photo.file.id in state.extraKeepIds
                     SimilarPhotoTile(
                         photo = photo,
                         keeper = keeper,
                         keeperReason = state.group.keeperReason,
                         selectedForTrash = selectedForTrash,
+                        recentLeftUnticked = recentLeftUnticked,
                         enabled = enabled,
                         onSetKeeper = { onSetKeeper(photo.file.id) },
                         onToggleDelete = { onToggleExtraKeep(photo.file.id) },
@@ -322,6 +327,7 @@ private fun SimilarPhotoTile(
     keeper: Boolean,
     keeperReason: String,
     selectedForTrash: Boolean,
+    recentLeftUnticked: Boolean,
     enabled: Boolean,
     onSetKeeper: () -> Unit,
     onToggleDelete: () -> Unit,
@@ -414,6 +420,16 @@ private fun SimilarPhotoTile(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+        if (recentLeftUnticked) {
+            Text(
+                "Recent — left unticked",
+                style = typography.labelSmall,
+                color = scheme.tertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
         if (keeper) {
             Text(
                 "Kept · ${keeperReason.lowercase()}",

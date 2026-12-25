@@ -477,6 +477,7 @@ class BrowserViewModel(
                         folders = children.map { BrowserFolder(it.id, it.name, it.path, it.alloc, it.fileCount) },
                         hasMore = files.size >= PAGE,
                         loading = false,
+                        sort = sort,
                         protectedIds = protectedBackupIds(),
                         canDeleteFolder = !protectedFolder && trash.isAllowedFolderForWholeDelete(normalized),
                         isProtected = protectedFolder,

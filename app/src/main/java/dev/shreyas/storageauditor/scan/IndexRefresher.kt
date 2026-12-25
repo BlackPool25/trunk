@@ -6,6 +6,7 @@ import dev.shreyas.storageauditor.data.AppPreferences
 import dev.shreyas.storageauditor.data.db.AppDatabase
 import dev.shreyas.storageauditor.permissions.AllFilesAccess
 import dev.shreyas.storageauditor.trash.TrashManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,12 +43,19 @@ object IndexRefresher {
                 root = StorageRoots.primaryRoot(),
                 appPackage = app.packageName,
             )
-            val result = runCatching { coordinator.scan() }.getOrNull()
-            _error.value = when {
-                result == null -> "The scan didn’t finish. Try again."
-                result.error != null -> result.error
-                !result.complete -> "The scan didn’t finish. Try again."
-                else -> null
+            try {
+                val result = coordinator.scan()
+                _error.value = when {
+                    result.error != null -> result.error
+                    !result.complete -> "The scan didn’t finish. Try again."
+                    else -> null
+                }
+            } catch (cancelled: CancellationException) {
+                // Cancelling a scan is a user choice, not an error (History notes the incomplete scan).
+                _error.value = null
+                throw cancelled
+            } catch (error: Exception) {
+                _error.value = error.message?.takeIf { it.isNotBlank() } ?: "The scan didn’t finish. Try again."
             }
         }
         return true

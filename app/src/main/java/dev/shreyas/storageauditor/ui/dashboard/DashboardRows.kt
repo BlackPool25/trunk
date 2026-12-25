@@ -177,14 +177,14 @@ fun EverythingElseCard(state: DashboardUiState) {
 
 @Composable
 fun ErrorCard(message: String) {
-    val clean = message.trim().trimEnd('.').ifEmpty { "Unknown error" }
+    val text = message.trim().ifEmpty { "The scan didn’t finish. Try again." }
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.errorContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            "Scan didn’t finish: $clean. Try again.",
+            text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onErrorContainer,
             modifier = Modifier

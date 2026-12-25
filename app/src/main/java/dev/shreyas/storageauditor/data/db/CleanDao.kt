@@ -106,7 +106,7 @@ interface CleanDao {
         "SELECT f.id, f.name, f.path, f.size, f.alloc, f.mtime, f.category, h.full_hash AS full_hash " +
             "FROM files f JOIN hashes h ON h.file_id = f.id " +
             "WHERE h.full_hash IS NOT NULL AND h.size = f.size AND h.mtime = f.mtime " +
-            "ORDER BY f.size DESC, f.path ASC",
+            "AND f.protected_kind = 'NONE' ORDER BY f.size DESC, f.path ASC",
     )
     suspend fun confirmedHashFiles(): List<HashFileRow>
 

@@ -78,7 +78,9 @@ class TreemapViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 runCatching {
-                    val folder = folderDao.findByPath(normalized) ?: return@runCatching null
+                    val folder = folderDao.findByPath(normalized)
+                        ?: (if (normalized != root) folderDao.findByPath(root) else null)
+                        ?: return@runCatching null
                     val folders = folderDao.childrenWithStats(folder.id)
                         .filter { it.alloc > 0 }
                         .sortedByDescending { it.alloc }
@@ -99,7 +101,25 @@ class TreemapViewModel(app: Application) : AndroidViewModel(app) {
                         directFiles = folder.directFileCount,
                     )
                 }.getOrNull()
-            } ?: return@launch
+            }
+            if (loaded == null) {
+                // Empty index or no root row yet: show an empty map instead of an endless spinner.
+                currentPath = root
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        path = root,
+                        crumbs = crumbsFor(root),
+                        items = emptyList(),
+                        totalBytes = 0,
+                        childFolders = 0,
+                        directFiles = 0,
+                        shownItems = 0,
+                        atRoot = true,
+                    )
+                }
+                return@launch
+            }
             _state.update {
                 it.copy(
                     loading = false,
