@@ -34,8 +34,8 @@ No device-measured numbers are published yet. This file is the template to fill 
 adb logcat -c
 # run a scan in the app
 adb logcat -d -s AuditorBench
-adb shell dumpsys dbinfo dev.shreyas.storageauditor > artifacts/m1-dbinfo.txt
-adb exec-out screencap -p > artifacts/m1-dashboard.png
+adb shell dumpsys dbinfo dev.shreyas.storageauditor > artifacts/v01-dbinfo.txt
+adb exec-out screencap -p > artifacts/v01-dashboard.png
 ```
 
 `AuditorBench` log lines:

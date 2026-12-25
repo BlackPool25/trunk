@@ -46,7 +46,7 @@ Run on a physical phone with USB debugging on, Android 11–16:
 1. `adb devices` lists the device; `./gradlew :app:connectedDebugAndroidTest` passes.
 2. `adb install -r app/build/outputs/apk/debug/app-debug.apk`, then launch `dev.shreyas.storageauditor/.MainActivity`.
 3. Onboarding shows on first launch. "Grant All Files Access" opens the system screen; the App Info fallback button opens app settings. Granting returns to Home. Revoking access and resuming returns to onboarding.
-4. Home shows free space and the storage bar before any scan. Start a read-only scan of real storage; confirm progress (files seen, bytes, current folder) updates and completes; capture `artifacts/m1-dashboard.png`.
+4. Home shows free space and the storage bar before any scan. Start a read-only scan of real storage; confirm progress (files seen, bytes, current folder) updates and completes; capture `artifacts/v01-dashboard.png`.
 5. Run "Scan again" with no changes; `adb logcat -d -s AuditorBench` reports `inserted=0 updated=0 deleted=0`.
 6. Check light and dark mode, 200% font scale, landscape, and a long folder name for clipping or overflow.
 7. `adb shell dumpsys dbinfo dev.shreyas.storageauditor` and `adb shell dumpsys meminfo dev.shreyas.storageauditor` for DB and memory notes.
