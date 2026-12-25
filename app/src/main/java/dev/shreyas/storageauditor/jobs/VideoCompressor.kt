@@ -9,10 +9,13 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.transformer.AudioEncoderSettings
+import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
-import androidx.media3.transformer.TransformationException
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import dev.shreyas.storageauditor.archive.OutputFolders
@@ -114,17 +117,17 @@ class VideoCompressor(private val context: Context, private val root: File) {
                     suspendCancellableCoroutine<Unit> { continuation ->
                         var finished = false
                         val listener = object : Transformer.Listener {
-                            override fun onTransformationCompleted(mediaItem: MediaItem) {
+                            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                                 if (!finished) {
                                     finished = true
                                     continuation.resume(Unit)
                                 }
                             }
 
-                            override fun onTransformationError(mediaItem: MediaItem, exception: TransformationException) {
+                            override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                                 if (!finished) {
                                     finished = true
-                                    continuation.resumeWithException(exception)
+                                    continuation.resumeWithException(exportException)
                                 }
                             }
                         }
@@ -141,13 +144,17 @@ class VideoCompressor(private val context: Context, private val root: File) {
                             .setVideoMimeType(MimeTypes.VIDEO_H264)
                             .setAudioMimeType(MimeTypes.AUDIO_AAC)
                             .setEncoderFactory(encoderFactory)
-                            .setListener(listener)
+                            .addListener(listener)
+                        val editedBuilder = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source)))
                         if (scale < 0.999f) {
-                            builder.setVideoEffects(
-                                listOf(ScaleAndRotateTransformation.Builder().setScale(scale, scale).build()),
+                            editedBuilder.setEffects(
+                                Effects(
+                                    emptyList(),
+                                    listOf(ScaleAndRotateTransformation.Builder().setScale(scale, scale).build()),
+                                ),
                             )
                         }
-                        val edited = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source))).build()
+                        val edited = editedBuilder.build()
                         val transformer = builder.build()
                         transformerRef[0] = transformer
                         continuation.invokeOnCancellation {

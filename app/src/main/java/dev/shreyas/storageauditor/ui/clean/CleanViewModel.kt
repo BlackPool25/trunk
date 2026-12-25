@@ -26,6 +26,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -75,7 +76,7 @@ class CleanViewModel(application: Application) : AndroidViewModel(application) {
             ScanCoordinator.scanning.collect { scanning -> _state.update { it.copy(scanning = scanning) } }
         }
         viewModelScope.launch {
-            ScanCoordinator.dataVersion.collect { refresh() }
+            ScanCoordinator.dataVersion.drop(1).collect { refresh() }
         }
         viewModelScope.launch {
             JobRunner.get(application).active.collect { job -> _state.update { it.copy(activeJob = job) } }

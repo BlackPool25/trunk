@@ -15,7 +15,7 @@ android {
     defaultConfig {
         applicationId = "dev.shreyas.storageauditor"
         minSdk = 30
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 10
         versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -33,6 +33,12 @@ android {
         }
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    sourceSets {
+        getByName("androidTest") {
+            // Room migration tests read the exported schema JSON files from test assets.
+            assets.srcDir("$projectDir/schemas")
+        }
+    }
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }

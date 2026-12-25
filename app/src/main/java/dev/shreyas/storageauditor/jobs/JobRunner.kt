@@ -1,5 +1,6 @@
 package dev.shreyas.storageauditor.jobs
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.media.MediaScannerConnection
 import dev.shreyas.storageauditor.archive.ArchiveManager
@@ -398,6 +399,7 @@ class JobRunner private constructor(appContext: Context) {
     }
 
     companion object {
+        @SuppressLint("StaticFieldLeak") // holds only applicationContext, which outlives the process
         @Volatile
         private var instance: JobRunner? = null
 

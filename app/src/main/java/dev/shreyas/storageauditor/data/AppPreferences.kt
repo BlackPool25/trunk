@@ -1,6 +1,7 @@
 package dev.shreyas.storageauditor.data
 
 import android.content.Context
+import androidx.core.content.edit
 import dev.shreyas.storageauditor.core.SafePaths
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -11,7 +12,7 @@ class AppPreferences(context: Context) {
     var defaultOutputFolder: String
         get() = prefs.getString(KEY_OUTPUT_FOLDER, DEFAULT_OUTPUT_FOLDER) ?: DEFAULT_OUTPUT_FOLDER
         set(value) {
-            prefs.edit().putString(KEY_OUTPUT_FOLDER, value).apply()
+            prefs.edit { putString(KEY_OUTPUT_FOLDER, value) }
             bump()
         }
 
@@ -19,14 +20,14 @@ class AppPreferences(context: Context) {
     var retentionDays: Int
         get() = prefs.getInt(KEY_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)
         set(value) {
-            prefs.edit().putInt(KEY_RETENTION_DAYS, value.coerceIn(MIN_RETENTION_DAYS, MAX_RETENTION_DAYS)).apply()
+            prefs.edit { putInt(KEY_RETENTION_DAYS, value.coerceIn(MIN_RETENTION_DAYS, MAX_RETENTION_DAYS)) }
             bump()
         }
 
     var autoPurgeExpired: Boolean
         get() = prefs.getBoolean(KEY_AUTO_PURGE, true)
         set(value) {
-            prefs.edit().putBoolean(KEY_AUTO_PURGE, value).apply()
+            prefs.edit { putBoolean(KEY_AUTO_PURGE, value) }
             bump()
         }
 
@@ -34,7 +35,7 @@ class AppPreferences(context: Context) {
     var recentGuardDays: Int
         get() = prefs.getInt(KEY_RECENT_GUARD_DAYS, 3)
         set(value) {
-            prefs.edit().putInt(KEY_RECENT_GUARD_DAYS, value.coerceAtLeast(0)).apply()
+            prefs.edit { putInt(KEY_RECENT_GUARD_DAYS, value.coerceAtLeast(0)) }
             bump()
         }
 
@@ -42,14 +43,14 @@ class AppPreferences(context: Context) {
     var themeMode: Int
         get() = prefs.getInt(KEY_THEME_MODE, 0)
         set(value) {
-            prefs.edit().putInt(KEY_THEME_MODE, value).apply()
+            prefs.edit { putInt(KEY_THEME_MODE, value) }
             bump()
         }
 
     var soundFeedback: Boolean
         get() = prefs.getBoolean(KEY_SOUND, true)
         set(value) {
-            prefs.edit().putBoolean(KEY_SOUND, value).apply()
+            prefs.edit { putBoolean(KEY_SOUND, value) }
             bump()
         }
 
@@ -57,7 +58,10 @@ class AppPreferences(context: Context) {
     var analysisAt: Long
         get() = prefs.getLong(KEY_ANALYSIS_AT, 0L)
         set(value) {
-            prefs.edit().putLong(KEY_ANALYSIS_AT, value).putInt(KEY_ANALYSIS_VERSION, ANALYSIS_VERSION).apply()
+            prefs.edit {
+                putLong(KEY_ANALYSIS_AT, value)
+                putInt(KEY_ANALYSIS_VERSION, ANALYSIS_VERSION)
+            }
             bump()
         }
 
@@ -71,13 +75,13 @@ class AppPreferences(context: Context) {
 
     fun protectFolder(path: String) {
         val normalized = SafePaths.normalize(path)
-        prefs.edit().putStringSet(KEY_PROTECTED, protectedFolders + normalized).apply()
+        prefs.edit { putStringSet(KEY_PROTECTED, protectedFolders + normalized) }
         bump()
     }
 
     fun unprotectFolder(path: String) {
         val normalized = SafePaths.normalize(path)
-        prefs.edit().putStringSet(KEY_PROTECTED, protectedFolders - normalized).apply()
+        prefs.edit { putStringSet(KEY_PROTECTED, protectedFolders - normalized) }
         bump()
     }
 

@@ -2,6 +2,7 @@ package dev.shreyas.storageauditor.clean
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.core.graphics.scale
 import dev.shreyas.storageauditor.data.db.AppDatabase
 import dev.shreyas.storageauditor.data.db.BrowseFileRow
 import dev.shreyas.storageauditor.data.db.CleanDao
@@ -201,7 +202,7 @@ class CleanAnalyzer(private val db: AppDatabase) {
             working = if (decoded.width == targetW && decoded.height == targetH) {
                 decoded
             } else {
-                Bitmap.createScaledBitmap(decoded, targetW, targetH, true)
+                decoded.scale(targetW, targetH)
             }
             val w = working.width
             val h = working.height

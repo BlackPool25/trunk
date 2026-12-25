@@ -15,6 +15,7 @@ import dev.shreyas.storageauditor.scan.IndexRefresher
 import dev.shreyas.storageauditor.scan.ScanCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -105,7 +106,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             IndexRefresher.error.collect { error -> _uiState.update { it.copy(error = error) } }
         }
         viewModelScope.launch { refreshFromDisk() }
-        viewModelScope.launch { ScanCoordinator.dataVersion.collect { loadCleanupSummary() } }
+        viewModelScope.launch { ScanCoordinator.dataVersion.drop(1).collect { loadCleanupSummary() } }
         viewModelScope.launch { loadCleanupSummary() }
     }
 

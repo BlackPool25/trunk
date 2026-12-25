@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -90,25 +91,10 @@ import dev.shreyas.storageauditor.ui.sound.Sfx
 import dev.shreyas.storageauditor.ui.sound.SoundFx
 import dev.shreyas.storageauditor.ui.theme.groveBackground
 
-private sealed interface DetailScreen {
-    data class CategoryDetail(val category: Category) : DetailScreen
-    data class FolderDetail(val path: String) : DetailScreen
-    data object Basket : DetailScreen
-    data object Settings : DetailScreen
-    data class Suggestion(val kind: SuggestionKind) : DetailScreen
-    data object Duplicates : DetailScreen
-    data object SimilarPhotos : DetailScreen
-    data object BlurryPhotos : DetailScreen
-    data object WhatsApp : DetailScreen
-    data object PeriodArchive : DetailScreen
-    data class Job(val id: Long?) : DetailScreen
-    data object CompressPhotos : DetailScreen
-    data object CompressAudio : DetailScreen
-    data object CompressVideos : DetailScreen
-    data object Archives : DetailScreen
-    data class ArchiveDetail(val zipPath: String) : DetailScreen
-    data object AppCaches : DetailScreen
-}
+private val DetailStackSaver = listSaver<List<DetailScreen>, String>(
+    save = { stack -> stack.map(DetailCodec::encode) },
+    restore = { saved -> saved.mapNotNull(DetailCodec::decode) },
+)
 
 private data class TabKey(val tab: Int)
 
@@ -140,7 +126,7 @@ fun AppRoot() {
 private fun MainTabs() {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var stack by remember { mutableStateOf<List<DetailScreen>>(emptyList()) }
+    var stack by rememberSaveable(stateSaver = DetailStackSaver) { mutableStateOf<List<DetailScreen>>(emptyList()) }
     val basket by SelectionBasket.items.collectAsStateWithLifecycle()
     val scanning by ScanCoordinator.scanning.collectAsStateWithLifecycle()
 

@@ -42,7 +42,7 @@ Trunk 1.3 ships the complete planned toolkit, smarter photo cleanup, content-fir
 
 ## Known limits (not built)
 
-- **No physical-device verification yet:** 79 JVM unit tests pass and the release build is verified, but connected tests, UI QA of the compact layouts at 200% font scale, real encoders, blur thresholds on a real photo library and benchmarks still need a phone run.
+- **No physical-device verification yet:** 90 JVM unit tests pass, lint is clean and the release build is verified, but connected tests (migration/archive/trash instrumented suites), UI QA of the compact layouts at 200% font scale, the Media3 1.11.2 video path, real encoders, blur thresholds on a real photo library and benchmarks still need a phone run.
 - **Photo picking has no face, closed-eye or aesthetic scoring:** it uses sharpness, lighting, resolution and detail; no ML models are bundled.
 - **No foreground service:** jobs run inside the app process. Keep Trunk open for very large video batches; there is no pause/resume, only Cancel. Interrupted jobs are marked failed on next launch.
 - **Video:** only H.264/AAC MP4 output; HDR detection relies on color-transfer/standard metadata (10-bit SDR not separately detected); Fit-under offers 16 MB and 50 MB, no custom size entry.

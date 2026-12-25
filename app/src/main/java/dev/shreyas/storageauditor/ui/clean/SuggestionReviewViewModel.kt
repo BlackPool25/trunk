@@ -22,6 +22,7 @@ import dev.shreyas.storageauditor.trash.TrashManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -69,7 +70,7 @@ class SuggestionReviewViewModel(private val app: Application, private val kind: 
     init {
         load()
         viewModelScope.launch {
-            ScanCoordinator.dataVersion.collect { load() }
+            ScanCoordinator.dataVersion.drop(1).collect { load() }
         }
     }
 
@@ -89,7 +90,11 @@ class SuggestionReviewViewModel(private val app: Application, private val kind: 
                         totalBytes = summary?.bytes ?: files.sumOf { it.alloc },
                     )
                 }.getOrNull()
-            } ?: return@launch
+            }
+            if (loaded == null) {
+                _state.update { it.copy(loading = false) }
+                return@launch
+            }
             val guardDays = prefs.recentGuardDays
             val cutoff = if (guardDays > 0) System.currentTimeMillis() - guardDays * DAY_MS else 0L
             _state.update { s ->

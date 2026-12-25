@@ -13,6 +13,7 @@ import dev.shreyas.storageauditor.scan.ScanCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -44,7 +45,7 @@ class PeriodArchiveViewModel(private val app: Application) : AndroidViewModel(ap
 
     init {
         load()
-        viewModelScope.launch { ScanCoordinator.dataVersion.collect { load(resetSelection = false) } }
+        viewModelScope.launch { ScanCoordinator.dataVersion.drop(1).collect { load(resetSelection = false) } }
     }
 
     fun load(resetSelection: Boolean = true) {

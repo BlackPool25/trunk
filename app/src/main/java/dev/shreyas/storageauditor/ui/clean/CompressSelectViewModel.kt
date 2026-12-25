@@ -10,6 +10,7 @@ import dev.shreyas.storageauditor.scan.ScanCoordinator
 import dev.shreyas.storageauditor.ui.savings.SavingsEstimator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -51,7 +52,7 @@ class CompressSelectViewModel(private val app: Application, val kind: CompressKi
 
     init {
         load()
-        viewModelScope.launch { ScanCoordinator.dataVersion.collect { load() } }
+        viewModelScope.launch { ScanCoordinator.dataVersion.drop(1).collect { load() } }
     }
 
     fun load() {
@@ -66,7 +67,11 @@ class CompressSelectViewModel(private val app: Application, val kind: CompressKi
                         Loaded(dao.wavFiles(MIN_AUDIO_BYTES, LIMIT), aggregate.count, aggregate.totalAlloc)
                     }
                 }.getOrNull()
-            } ?: return@launch
+            }
+            if (loaded == null) {
+                _state.update { it.copy(loading = false) }
+                return@launch
+            }
             _state.update { s ->
                 val ids = loaded.files.map { it.id }.toSet()
                 val selected = if (!s.loadedOnce) ids else s.selectedIds.intersect(ids)

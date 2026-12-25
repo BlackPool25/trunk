@@ -20,6 +20,7 @@ import dev.shreyas.storageauditor.ui.sound.Sfx
 import dev.shreyas.storageauditor.ui.sound.SoundFx
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,7 +110,7 @@ class ArchiveDetailViewModel(private val app: Application, private val zipPath: 
 
     init {
         load()
-        viewModelScope.launch { ScanCoordinator.dataVersion.collect { loadEntries(keepSelection = true) } }
+        viewModelScope.launch { ScanCoordinator.dataVersion.drop(1).collect { loadEntries(keepSelection = true) } }
     }
 
     fun load() {

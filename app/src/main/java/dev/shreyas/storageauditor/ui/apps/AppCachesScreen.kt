@@ -54,6 +54,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.shreyas.storageauditor.R
 import dev.shreyas.storageauditor.ui.clean.ScreenHeader
@@ -162,7 +163,7 @@ fun AppCachesRoute(onBack: () -> Unit) {
                             Spacer(Modifier.height(12.dp))
                             Button(
                                 onClick = {
-                                    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                                    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, "package:${context.packageName}".toUri())
                                     runCatching { context.startActivity(intent) }
                                         .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
                                 },

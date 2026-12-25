@@ -13,6 +13,7 @@ import dev.shreyas.storageauditor.jobs.VideoPresets
 import dev.shreyas.storageauditor.scan.ScanCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -59,7 +60,7 @@ class VideoCompressViewModel(private val app: Application) : AndroidViewModel(ap
 
     init {
         load()
-        viewModelScope.launch { ScanCoordinator.dataVersion.collect { load() } }
+        viewModelScope.launch { ScanCoordinator.dataVersion.drop(1).collect { load() } }
     }
 
     fun load() {
@@ -78,7 +79,11 @@ class VideoCompressViewModel(private val app: Application) : AndroidViewModel(ap
                     }
                     Loaded(rows, aggregate.count, aggregate.totalAlloc)
                 }.getOrNull()
-            } ?: return@launch
+            }
+            if (loaded == null) {
+                _state.update { it.copy(loading = false) }
+                return@launch
+            }
             _state.update { s ->
                 val selectableIds = loaded.videos.filter { it.selectable }.map { it.file.id }.toSet()
                 val selected = if (!s.loadedOnce) selectableIds else s.selectedIds.intersect(selectableIds)

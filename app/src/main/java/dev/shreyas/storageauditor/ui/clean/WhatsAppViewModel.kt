@@ -18,6 +18,7 @@ import dev.shreyas.storageauditor.trash.TrashManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -61,7 +62,7 @@ class WhatsAppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            ScanCoordinator.dataVersion.collect { reload() }
+            ScanCoordinator.dataVersion.drop(1).collect { reload() }
         }
         reload()
     }
@@ -80,7 +81,11 @@ class WhatsAppViewModel(private val app: Application) : AndroidViewModel(app) {
                     val filesTotal = dao.whatsAppFilesCount(filter)
                     LoadedWhatsApp(sources, subs, months, backups, files, filesTotal)
                 }.getOrNull()
-            } ?: return@launch
+            }
+            if (loaded == null) {
+                _state.update { it.copy(loading = false, loadingFiles = false) }
+                return@launch
+            }
             val mediaTotal = loaded.bySource.filter { it.source != dev.shreyas.storageauditor.model.Source.WHATSAPP_BACKUP }
             _state.update { s ->
                 val ids = loaded.files.map { it.id }.toSet()

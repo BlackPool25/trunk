@@ -16,7 +16,7 @@
 No account. No network permission. No root. No ads. Just your storage, accounted for.
 
 > [!NOTE]
-> **Status: v1.3.0 — Parchment & Ember.** A curated keepsake identity replaces the flat green-on-black look: warm parchment + pine + marigold + coral in light, ember charcoal + honey + mint + coral in dark; fanned-card Home hero, painted gradient canvas, editorial Bricolage headings with colored margin ticks, paper-strip rows, ticket basket dock and real file-type badges (APK robot, extension badges). Material You/wallpaper colors removed. Also fixed: duplicate basket bar on Explore, protected WhatsApp backups (msgstore) now marked **Backup · protected** and never selectable or suggested, and compact content-first screens from 1.2. Everything from 1.0–1.2 is included (live index refresh, Explore List & Map treemap, Clean hub, duplicates, scored similar/burst picking, blurry photos, WhatsApp, App caches, WebP/FLAC/video compression, period ZIPs, Archives, Settings, sounds). No internet permission; 85 JVM tests pass, lint has 0 errors, and the signed release verifies — still no physical-device QA, so see the [v1.3.0 release notes](docs/releases/v1.3.0.md) for known limits and the audit fixes included in this build.
+> **Status: v1.3.0 — Parchment & Ember.** A curated keepsake identity replaces the flat green-on-black look: warm parchment + pine + marigold + coral in light, ember charcoal + honey + mint + coral in dark; fanned-card Home hero, painted gradient canvas, editorial Bricolage headings with colored margin ticks, paper-strip rows, ticket basket dock and real file-type badges (APK robot, extension badges). Material You/wallpaper colors removed. Also fixed: duplicate basket bar on Explore, protected WhatsApp backups (msgstore) now marked **Backup · protected** and never selectable or suggested, and compact content-first screens from 1.2. Everything from 1.0–1.2 is included (live index refresh, Explore List & Map treemap, Clean hub, duplicates, scored similar/burst picking, blurry photos, WhatsApp, App caches, WebP/FLAC/video compression, period ZIPs, Archives, Settings, sounds). No internet permission; 90 JVM tests pass, lint is clean (0 errors, 0 warnings), instrumented migration/archive/trash tests compile, and the signed release verifies — still no physical-device QA, so see the [v1.3.0 release notes](docs/releases/v1.3.0.md) for known limits and the audit fixes included in this build.
 
 ---
 
@@ -55,11 +55,11 @@ Trunk takes the opposite approach:
 
 ### Download the APK
 
-Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v1.3.0: [`trunk-1.3.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v1.3.0/trunk-1.3.0.apk) (4.7 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
+Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v1.3.0: [`trunk-1.3.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v1.3.0/trunk-1.3.0.apk) (4.8 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
 
 ### Build from source
 
-**Requirements:** Android 11 (API 30) through Android 16 (API 36), arm64 or x86_64 device. Building requires JDK 17+ (21 tested) and the Android SDK with platform `android-37.2` and build-tools `36.0.0` (the Gradle wrapper fetches Gradle 9.6.0 and AGP 9.5.3 itself).
+**Requirements:** Android 11 (API 30) through Android 16 (API 36), arm64 or x86_64 device. Building requires JDK 17+ (21 tested) and the Android SDK with platform `android-37.2` and build-tools `36.0.0` (the Gradle wrapper fetches Gradle 9.9.4 and AGP 9.5.3 itself).
 
 ```bash
 git clone https://github.com/BlackPool25/trunk.git

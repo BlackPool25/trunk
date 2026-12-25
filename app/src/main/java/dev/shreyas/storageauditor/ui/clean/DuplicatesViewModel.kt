@@ -18,6 +18,7 @@ import dev.shreyas.storageauditor.ui.sound.SoundFx
 import dev.shreyas.storageauditor.trash.TrashManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -66,7 +67,7 @@ class DuplicatesViewModel(private val app: Application) : AndroidViewModel(app) 
 
     init {
         load()
-        viewModelScope.launch { ScanCoordinator.dataVersion.collect { load() } }
+        viewModelScope.launch { ScanCoordinator.dataVersion.drop(1).collect { load() } }
     }
 
     fun load() {

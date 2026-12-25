@@ -3,6 +3,7 @@ package dev.shreyas.storageauditor.jobs
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -47,11 +48,9 @@ class PhotoCompressor(private val root: File) {
             val maxEdge = max(working.width, working.height)
             if (maxEdge > MAX_EDGE) {
                 val ratio = MAX_EDGE.toFloat() / maxEdge.toFloat()
-                val scaled = Bitmap.createScaledBitmap(
-                    working,
+                val scaled = working.scale(
                     (working.width * ratio).roundToInt().coerceAtLeast(1),
                     (working.height * ratio).roundToInt().coerceAtLeast(1),
-                    true,
                 )
                 if (scaled !== working) {
                     decoded.recycle()
