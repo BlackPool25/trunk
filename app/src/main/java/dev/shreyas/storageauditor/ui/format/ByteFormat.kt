@@ -1,6 +1,8 @@
 package dev.shreyas.storageauditor.ui.format
 
+import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToInt
 
 object ByteFormat {
     private val UNITS = arrayOf("B", "KB", "MB", "GB", "TB")
@@ -13,7 +15,22 @@ object ByteFormat {
             value /= 1024.0
             unit++
         }
-        return String.format(Locale.US, "%.1f %s", value, UNITS[unit])
+        return String.format(Locale.getDefault(), "%.1f %s", value, UNITS[unit])
+    }
+}
+
+object CountFormat {
+    fun format(count: Long): String = NumberFormat.getIntegerInstance().format(count)
+
+    fun files(count: Long): String = if (count == 1L) "1 file" else "${format(count)} files"
+
+    fun folders(count: Long): String = if (count == 1L) "1 folder" else "${format(count)} folders"
+
+    fun percent(fraction: Float): String = when {
+        fraction <= 0f -> "0%"
+        fraction >= 1f -> "100%"
+        fraction * 100f < 1f -> "<1%"
+        else -> "${(fraction * 100f).roundToInt().coerceAtMost(99)}%"
     }
 }
 
@@ -26,5 +43,5 @@ object TimeFormat {
     }
 
     fun duration(durationMs: Long): String =
-        String.format(Locale.US, "%.1f s", durationMs / 1000.0)
+        String.format(Locale.getDefault(), "%.1f s", durationMs / 1000.0)
 }

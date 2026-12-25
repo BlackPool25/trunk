@@ -21,15 +21,9 @@ import dev.shreyas.storageauditor.model.SubSource
         ),
     ],
     indices = [
-        Index(value = ["folder_id"]),
         Index(value = ["path"], unique = true),
         Index(value = ["category", "alloc"]),
-        Index(value = ["source", "mtime", "alloc"]),
-        Index(value = ["month", "category", "alloc"]),
-        Index(value = ["size"]),
         Index(value = ["folder_id", "alloc"]),
-        Index(value = ["compressible", "mtime"]),
-        Index(value = ["name"]),
     ],
 )
 data class FileEntity(

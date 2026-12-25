@@ -1,7 +1,9 @@
 package dev.shreyas.storageauditor.ui.dashboard
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,24 +19,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun DashboardRoute(viewModel: DashboardViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    DashboardScreen(state = state, onScan = viewModel::scan)
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshStorage()
+        onPauseOrDispose { }
+    }
+    DashboardScreen(state = state, onScan = viewModel::scan, onCancelScan = viewModel::cancelScan)
 }
 
 @Composable
-fun DashboardScreen(state: DashboardUiState, onScan: () -> Unit) {
+fun DashboardScreen(state: DashboardUiState, onScan: () -> Unit, onCancelScan: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp,
-        ),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().displayCutoutPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
     ) {
         item(key = "header") {
             Column {
@@ -43,7 +48,7 @@ fun DashboardScreen(state: DashboardUiState, onScan: () -> Unit) {
                 Spacer(Modifier.height(16.dp))
             }
         }
-        item(key = "hero") { HeroCard(state, onScan) }
+        item(key = "hero") { HeroCard(state, onScan, onCancelScan) }
         if (state.error != null) {
             item(key = "error") {
                 Column { Spacer(Modifier.height(12.dp)); ErrorCard(state.error) }
@@ -51,7 +56,7 @@ fun DashboardScreen(state: DashboardUiState, onScan: () -> Unit) {
         }
         if (state.categories.isNotEmpty()) {
             item(key = "categories_title") {
-                Column { Spacer(Modifier.height(8.dp)); SectionTitle("What's in your storage") }
+                Column { Spacer(Modifier.height(8.dp)); SectionTitle("What’s in your storage") }
             }
             items(state.categories, key = { "cat_${it.category.name}" }) { slice ->
                 CategoryRowRow(slice, state.totalAlloc)
@@ -93,7 +98,7 @@ private fun FirstScanNote() {
             Text("No scan yet", style = typography.titleMedium, color = scheme.onSurface)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Scan storage to see a breakdown by type, age and folder. A scan usually takes a few seconds.",
+                "Scan storage to see what’s using space, by file type and folder. A scan usually takes a few seconds.",
                 style = typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )

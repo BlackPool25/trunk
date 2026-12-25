@@ -1,9 +1,6 @@
 package dev.shreyas.storageauditor.ui.dashboard
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,12 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,23 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.shreyas.storageauditor.R
-import dev.shreyas.storageauditor.model.Category
-import dev.shreyas.storageauditor.scan.ScanPhase
-import dev.shreyas.storageauditor.scan.ScanProgress
 import dev.shreyas.storageauditor.ui.format.ByteFormat
-import dev.shreyas.storageauditor.ui.format.TimeFormat
-import dev.shreyas.storageauditor.ui.theme.CategoryTone
-import dev.shreyas.storageauditor.ui.theme.LocalGroveTones
+import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
 
 @Composable
@@ -67,9 +54,11 @@ fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long) {
             Text(categoryLabel(slice.category), style = typography.titleMedium, color = scheme.onSurface)
             Spacer(Modifier.height(2.dp))
             Text(
-                "${slice.count} files · ${(fraction * 100).toInt()}% of your files",
+                "${CountFormat.files(slice.count.toLong())} · ${CountFormat.percent(fraction)} of your storage",
                 style = typography.bodySmall,
                 color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(scheme.surfaceVariant)) {
@@ -80,7 +69,14 @@ fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long) {
             }
         }
         Spacer(Modifier.width(12.dp))
-        Text(ByteFormat.format(slice.alloc), style = MonoStyle.copy(fontWeight = FontWeight.W500), color = scheme.onSurface)
+        Text(
+            ByteFormat.format(slice.alloc),
+            style = MonoStyle,
+            color = scheme.onSurface,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 88.dp),
+        )
     }
 }
 
@@ -110,9 +106,18 @@ fun FolderRow(item: FolderItem) {
             )
         }
         Spacer(Modifier.width(12.dp))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(ByteFormat.format(item.alloc), style = MonoStyle, color = scheme.onSurface)
-            Text("${item.fileCount} files", style = typography.bodySmall, color = scheme.onSurfaceVariant)
+        Column(
+            horizontalAlignment = Alignment.End,
+            modifier = Modifier.widthIn(min = 88.dp),
+        ) {
+            Text(ByteFormat.format(item.alloc), style = MonoStyle, color = scheme.onSurface, textAlign = TextAlign.End, maxLines = 1)
+            Text(
+                CountFormat.files(item.fileCount.toLong()),
+                style = typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -145,16 +150,19 @@ fun EverythingElseCard(state: DashboardUiState) {
 
 @Composable
 fun ErrorCard(message: String) {
+    val clean = message.trim().trimEnd('.').ifEmpty { "Unknown error" }
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.errorContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            "Scan didn't finish: $message. Try again.",
+            "Scan didn’t finish: $clean. Try again.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .padding(16.dp)
+                .semantics { liveRegion = LiveRegionMode.Assertive },
         )
     }
 }
@@ -164,12 +172,17 @@ fun FootNote(state: DashboardUiState) {
     val scheme = MaterialTheme.colorScheme
     val scan = state.latestScan ?: return
     val typography = MaterialTheme.typography
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         if (state.freedSinceFirst > 0) {
-            Text("Freed so far: ${ByteFormat.format(state.freedSinceFirst)}", style = typography.bodySmall, color = scheme.primary)
+            Text(
+                "Freed so far: ${ByteFormat.format(state.freedSinceFirst)}",
+                style = typography.bodySmall,
+                color = scheme.primary,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
         }
         Text(
-            "Index: ${scan.files} files · ${scan.dirs} folders · ${ByteFormat.format(state.dbSizeBytes)} on disk",
+            "Index: ${CountFormat.files(scan.files.toLong())} · ${CountFormat.folders(scan.dirs.toLong())} · ${ByteFormat.format(state.dbSizeBytes)} on disk",
             style = typography.bodySmall,
             color = scheme.onSurfaceVariant,
         )

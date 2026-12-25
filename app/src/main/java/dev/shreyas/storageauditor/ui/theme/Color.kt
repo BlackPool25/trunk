@@ -77,6 +77,10 @@ val GroveLightColorScheme = lightColorScheme(
     outline = GroveLight.outline, outlineVariant = Color(0xFFDCE5D9),
     surfaceTint = GroveLight.primary, scrim = GroveLight.scrim,
     inverseSurface = Color(0xFF2A352F), inverseOnSurface = Color(0xFFEFF5EF), inversePrimary = Color(0xFF8BD8B1),
+    surfaceBright = Color(0xFFFFFFFF), surfaceDim = Color(0xFFDDE5DB),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF7FAF5),
+    surfaceContainer = Color(0xFFF1F5EE), surfaceContainerHigh = Color(0xFFEAF0E8),
+    surfaceContainerHighest = Color(0xFFE3EBE2),
 )
 
 val GroveDarkColorScheme = darkColorScheme(
@@ -94,6 +98,10 @@ val GroveDarkColorScheme = darkColorScheme(
     outline = GroveDark.outline, outlineVariant = Color(0xFF2A372F),
     surfaceTint = GroveDark.primary, scrim = GroveDark.scrim,
     inverseSurface = GroveDark.ink, inverseOnSurface = GroveDark.surface, inversePrimary = GroveLight.primary,
+    surfaceBright = Color(0xFF2E3A33), surfaceDim = Color(0xFF0C120E),
+    surfaceContainerLowest = Color(0xFF0B100D), surfaceContainerLow = Color(0xFF121914),
+    surfaceContainer = Color(0xFF16201A), surfaceContainerHigh = Color(0xFF1E2B23),
+    surfaceContainerHighest = Color(0xFF26362C),
 )
 
 /** Category tone: fill for icon tiles/bars, container for tinted areas and treemap cells. */
@@ -135,3 +143,4 @@ val GroveDarkTones = GroveTones(
 )
 
 val LocalGroveTones = staticCompositionLocalOf { GroveLightTones }
+val LocalGroveOutlineStrong = staticCompositionLocalOf { GroveLight.outlineStrong }

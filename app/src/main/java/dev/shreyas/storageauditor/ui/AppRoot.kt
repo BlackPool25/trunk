@@ -1,15 +1,17 @@
 package dev.shreyas.storageauditor.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,7 +38,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.shreyas.storageauditor.R
 import dev.shreyas.storageauditor.permissions.AllFilesAccess
 import dev.shreyas.storageauditor.ui.dashboard.DashboardRoute
@@ -55,6 +59,10 @@ private val NAV_ITEMS = listOf(
 fun AppRoot() {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(AllFilesAccess.isGranted(context)) }
+    LifecycleResumeEffect(Unit) {
+        granted = AllFilesAccess.isGranted(context)
+        onPauseOrDispose { }
+    }
     if (granted) {
         MainTabs()
     } else {
@@ -65,6 +73,7 @@ fun AppRoot() {
 @Composable
 private fun MainTabs() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    BackHandler(enabled = tab != 0) { tab = 0 }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -75,15 +84,15 @@ private fun MainTabs() {
                 0 -> DashboardRoute()
                 1 -> PlaceholderScreen(
                     title = "Explore",
-                    body = "The folder map, filters and file browser arrive in the next build.",
+                    body = "Not built yet. The folder map, filters and file browser are planned for the next release.",
                 )
                 2 -> PlaceholderScreen(
                     title = "Clean",
-                    body = "Duplicates, compression, archives and trash tools arrive in the next build.",
+                    body = "Not built yet. Duplicates, compression, archives and trash tools are planned for later releases.",
                 )
                 else -> PlaceholderScreen(
                     title = "History",
-                    body = "Scan history and the reclaim log arrive in the next build.",
+                    body = "Not built yet. Scan history and the reclaim log are planned for the next release.",
                 )
             }
         }
@@ -105,7 +114,7 @@ private fun TrunkBottomBar(selected: Int, onSelect: (Int) -> Unit) {
         tonalElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(64.dp).padding(4.dp).selectableGroup(),
+            modifier = Modifier.fillMaxWidth().padding(4.dp).selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NAV_ITEMS.forEachIndexed { index, item ->
@@ -113,14 +122,15 @@ private fun TrunkBottomBar(selected: Int, onSelect: (Int) -> Unit) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
+                        .heightIn(min = 56.dp)
                         .clip(RoundedCornerShape(28.dp))
                         .background(if (isSelected) scheme.primaryContainer else Color.Transparent)
                         .selectable(
                             selected = isSelected,
                             role = Role.Tab,
                             onClick = { onSelect(index) },
-                        ),
+                        )
+                        .padding(vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -135,6 +145,8 @@ private fun TrunkBottomBar(selected: Int, onSelect: (Int) -> Unit) {
                             item.label,
                             style = typography.labelSmall,
                             color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -148,11 +160,24 @@ private fun PlaceholderScreen(title: String, body: String) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().displayCutoutPadding().padding(horizontal = 16.dp),
     ) {
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(12.dp))
         Text(title, style = typography.headlineMedium, color = scheme.onBackground)
-        Spacer(Modifier.height(8.dp))
-        Text(body, style = typography.bodyLarge, color = scheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        Text("Trunk", style = typography.bodyMedium, color = scheme.onSurfaceVariant)
+        Spacer(Modifier.height(20.dp))
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = scheme.surfaceVariant.copy(alpha = 0.55f),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                body,
+                style = typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
     }
 }

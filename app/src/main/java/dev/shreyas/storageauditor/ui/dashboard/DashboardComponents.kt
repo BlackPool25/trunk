@@ -2,28 +2,33 @@ package dev.shreyas.storageauditor.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,20 +36,28 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.shreyas.storageauditor.R
 import dev.shreyas.storageauditor.model.Category
 import dev.shreyas.storageauditor.scan.ScanPhase
 import dev.shreyas.storageauditor.scan.ScanProgress
 import dev.shreyas.storageauditor.ui.format.ByteFormat
+import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.format.TimeFormat
 import dev.shreyas.storageauditor.ui.theme.CategoryTone
+import dev.shreyas.storageauditor.ui.theme.GroveTones
+import dev.shreyas.storageauditor.ui.theme.LocalGroveOutlineStrong
 import dev.shreyas.storageauditor.ui.theme.LocalGroveTones
-import dev.shreyas.storageauditor.ui.theme.MonoStyle
+import kotlinx.coroutines.delay
 
 fun categoryLabel(category: Category): String = when (category) {
     Category.IMAGE -> "Images"
@@ -66,22 +79,21 @@ fun categoryIcon(category: Category): Int = when (category) {
     Category.OTHER -> R.drawable.ic_other
 }
 
-@Composable
-fun toneFor(category: Category): CategoryTone {
-    val tones = LocalGroveTones.current
-    return when (category) {
-        Category.IMAGE -> tones.images
-        Category.VIDEO -> tones.videos
-        Category.AUDIO -> tones.audio
-        Category.DOCUMENT -> tones.docs
-        Category.APK -> tones.apps
-        Category.ARCHIVE -> tones.archives
-        Category.OTHER -> tones.other
-    }
+fun tonesFor(tones: GroveTones, category: Category): CategoryTone = when (category) {
+    Category.IMAGE -> tones.images
+    Category.VIDEO -> tones.videos
+    Category.AUDIO -> tones.audio
+    Category.DOCUMENT -> tones.docs
+    Category.APK -> tones.apps
+    Category.ARCHIVE -> tones.archives
+    Category.OTHER -> tones.other
 }
 
 @Composable
-fun HeroCard(state: DashboardUiState, onScan: () -> Unit) {
+fun toneFor(category: Category): CategoryTone = tonesFor(LocalGroveTones.current, category)
+
+@Composable
+fun HeroCard(state: DashboardUiState, onScan: () -> Unit, onCancel: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Surface(
@@ -93,14 +105,16 @@ fun HeroCard(state: DashboardUiState, onScan: () -> Unit) {
         Column(Modifier.padding(24.dp)) {
             Text(
                 "FREE SPACE",
-                style = typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                style = typography.labelSmall.copy(letterSpacing = 0.1.em),
                 color = scheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                if (state.storageTotal > 0) ByteFormat.format(state.storageFree) else "—",
+                text = if (state.storageTotal > 0) ByteFormat.format(state.storageFree) else "—",
                 style = typography.displayLarge,
                 color = scheme.onSurface,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 28.sp, maxFontSize = 46.sp, stepSize = 2.sp),
             )
             Text(
                 if (state.storageTotal > 0) "free of ${ByteFormat.format(state.storageTotal)}" else "Reading storage…",
@@ -109,38 +123,59 @@ fun HeroCard(state: DashboardUiState, onScan: () -> Unit) {
             )
             Spacer(Modifier.height(20.dp))
             StorageBar(state)
-            Spacer(Modifier.height(12.dp))
-            val remainder = (state.storageTotal - state.storageFree - state.totalAlloc).coerceAtLeast(0)
-            Text(
-                "Your files ${ByteFormat.format(state.totalAlloc)}  ·  Everything else ${ByteFormat.format(remainder)}  ·  Free ${ByteFormat.format(state.storageFree)}",
-                style = typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(20.dp))
-            Button(
-                onClick = onScan,
-                enabled = !state.scanning,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = scheme.primary,
-                    contentColor = scheme.onPrimary,
-                    disabledContainerColor = scheme.primaryContainer,
-                    disabledContentColor = scheme.onPrimaryContainer,
-                ),
-            ) {
-                if (state.scanning) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = scheme.onPrimaryContainer,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text("Scanning…", style = typography.labelLarge)
+            if (state.storageTotal > 0) {
+                Spacer(Modifier.height(12.dp))
+                val used = (state.storageTotal - state.storageFree).coerceAtLeast(0)
+                val remainder = (used - state.totalAlloc).coerceAtLeast(0)
+                val summary = if (state.latestScan != null) {
+                    "Your files ${ByteFormat.format(state.totalAlloc)} · Everything else ${ByteFormat.format(remainder)} · Free ${ByteFormat.format(state.storageFree)}"
                 } else {
-                    Icon(painterResource(R.drawable.ic_scan), contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (state.latestScan == null) "Scan storage" else "Scan again", style = typography.labelLarge)
+                    "Used ${ByteFormat.format(used)} · Free ${ByteFormat.format(state.storageFree)}"
+                }
+                Text(summary, style = typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(20.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = onScan,
+                    enabled = !state.scanning,
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary,
+                        disabledContainerColor = scheme.primaryContainer,
+                        disabledContentColor = scheme.onPrimaryContainer,
+                    ),
+                ) {
+                    if (state.scanning) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = scheme.onPrimaryContainer,
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text("Scanning…", style = typography.labelLarge)
+                    } else {
+                        Icon(painterResource(R.drawable.ic_scan), contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (state.latestScan == null) "Scan storage" else "Scan again", style = typography.labelLarge)
+                    }
+                }
+                if (state.scanning) {
+                    OutlinedButton(
+                        onClick = onCancel,
+                        modifier = Modifier.heightIn(min = 56.dp),
+                        shape = RoundedCornerShape(28.dp),
+                        border = BorderStroke(1.dp, LocalGroveOutlineStrong.current),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
+                    ) {
+                        Text("Cancel", style = typography.labelLarge, color = scheme.onSurface)
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -163,21 +198,41 @@ private fun ScanStatusLine(state: DashboardUiState) {
         Spacer(Modifier.height(8.dp))
         val current = progress.currentDir?.substringAfterLast('/')
         val detail = buildString {
-            append("${progress.filesSeen} files seen")
+            append("${CountFormat.format(progress.filesSeen.toLong())} files seen")
+            append(" · ${CountFormat.folders(progress.dirsDone.toLong())}")
             if (progress.bytesSeen > 0) append(" · ${ByteFormat.format(progress.bytesSeen)}")
+            if (progress.errorDirs > 0) append(" · ${progress.errorDirs} unreadable")
             if (!current.isNullOrEmpty()) append(" · $current")
         }
         Text(detail, style = typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     } else {
         val scan = state.latestScan
         if (scan != null) {
-            val relative = TimeFormat.relative((System.currentTimeMillis() - scan.finishedAt).coerceAtLeast(0))
-            val speed = if (scan.filesPerSec > 0) " · ${scan.filesPerSec} files/s" else ""
-            Text(
-                "Scanned $relative · ${scan.files} files · ${TimeFormat.duration(scan.durationMs)}$speed",
-                style = typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
+            val now by produceState(initialValue = System.currentTimeMillis(), scan.finishedAt) {
+                while (true) {
+                    delay(30_000L)
+                    value = System.currentTimeMillis()
+                }
+            }
+            val statusModifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            if (!scan.complete) {
+                Text(
+                    "Last scan didn’t finish. Scan again to complete it.",
+                    style = typography.bodySmall,
+                    color = scheme.error,
+                    modifier = statusModifier,
+                )
+            } else {
+                val relative = TimeFormat.relative((now - scan.finishedAt).coerceAtLeast(0))
+                val speed = if (scan.filesPerSec > 0) " · ${CountFormat.format(scan.filesPerSec.toLong())} files/s" else ""
+                Text(
+                    "Scanned $relative · ${CountFormat.files(scan.files.toLong())} · ${TimeFormat.duration(scan.durationMs)}$speed",
+                    style = typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    modifier = statusModifier,
+                )
+            }
         } else {
             Text(
                 "Trunk reads file names, sizes and dates only. Nothing leaves your phone.",
@@ -192,37 +247,59 @@ private fun ScanStatusLine(state: DashboardUiState) {
 fun StorageBar(state: DashboardUiState) {
     val scheme = MaterialTheme.colorScheme
     val tones = LocalGroveTones.current
-    val remainder = (state.storageTotal - state.storageFree - state.totalAlloc).coerceAtLeast(0)
+    val preScan = state.latestScan == null
     val free = state.storageFree.coerceAtLeast(0)
-    val segments = buildList {
-        for (slice in state.categories) {
-            if (slice.alloc > 0) add(toneFor(slice.category).fill to slice.alloc)
-        }
-        if (remainder > 0) add(scheme.outline to remainder)
-        if (free > 0) add(scheme.surfaceVariant to free)
-    }
-    val total = segments.sumOf { it.second }.coerceAtLeast(1L)
-    Canvas(modifier = Modifier.fillMaxWidth().height(14.dp)) {
-        if (segments.isEmpty()) {
-            drawRoundRect(color = scheme.surfaceVariant, cornerRadius = CornerRadius(size.height / 2f))
-            return@Canvas
-        }
-        val gap = 3.dp.toPx()
-        val radius = CornerRadius(size.height / 2f)
-        var x = 0f
-        for ((color, value) in segments) {
-            val fraction = value.toFloat() / total.toFloat()
-            val width = size.width * fraction
-            if (width > gap + 1f) {
-                drawRoundRect(
-                    color = color,
-                    topLeft = Offset(x, 0f),
-                    size = Size(width - gap, size.height),
-                    cornerRadius = radius,
-                )
-                x += width
+    val used = (state.storageTotal - free).coerceAtLeast(0)
+    val remainder = (used - state.totalAlloc).coerceAtLeast(0)
+    val fillSegments: List<Pair<Color, Long>> = remember(
+        preScan, state.categories, state.totalAlloc, state.storageTotal, state.storageFree, scheme.onSurfaceVariant,
+    ) {
+        if (preScan) {
+            if (used > 0) listOf(scheme.onSurfaceVariant.copy(alpha = 0.55f) to used) else emptyList()
+        } else {
+            buildList {
+                for (slice in state.categories) {
+                    if (slice.alloc > 0) add(tonesFor(tones, slice.category).fill to slice.alloc)
+                }
+                if (remainder > 0) add(scheme.onSurfaceVariant to remainder)
             }
         }
+    }
+    val totalValue = state.storageTotal.coerceAtLeast(1L)
+    val trackColor = scheme.surface
+    val borderColor = LocalGroveOutlineStrong.current
+    Canvas(modifier = Modifier.fillMaxWidth().height(16.dp)) {
+        val radius = CornerRadius(size.height / 2f)
+        val strokePx = 1.dp.toPx()
+        drawRoundRect(color = trackColor, cornerRadius = radius)
+        val gap = 3.dp.toPx()
+        val inset = strokePx
+        val usableWidth = (size.width - inset * 2f).coerceAtLeast(1f)
+        var x = inset
+        fillSegments.forEachIndexed { index, pair ->
+            val color = pair.first
+            val value = pair.second
+            val fraction = value.toFloat() / totalValue.toFloat()
+            val segmentWidth = usableWidth * fraction
+            val isLast = index == fillSegments.lastIndex
+            val drawnWidth = if (isLast) segmentWidth else (segmentWidth - gap).coerceAtLeast(0f)
+            if (drawnWidth > 1f) {
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(x, inset),
+                    size = Size(drawnWidth, size.height - inset * 2f),
+                    cornerRadius = radius,
+                )
+            }
+            x += segmentWidth
+        }
+        drawRoundRect(
+            color = borderColor.copy(alpha = 0.8f),
+            topLeft = Offset(strokePx / 2f, strokePx / 2f),
+            size = Size(size.width - strokePx, size.height - strokePx),
+            cornerRadius = radius,
+            style = Stroke(width = strokePx),
+        )
     }
 }
 

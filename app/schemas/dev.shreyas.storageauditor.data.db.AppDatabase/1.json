@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "2d576037ad212bf9d51758cf49400de3",
+    "identityHash": "9f397d88671e101ab00d56d95cbdc567",
     "entities": [
       {
         "tableName": "folders",
@@ -218,15 +218,6 @@
         },
         "indices": [
           {
-            "name": "index_files_folder_id",
-            "unique": false,
-            "columnNames": [
-              "folder_id"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_files_folder_id` ON `${TABLE_NAME}` (`folder_id`)"
-          },
-          {
             "name": "index_files_path",
             "unique": true,
             "columnNames": [
@@ -246,37 +237,6 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_files_category_alloc` ON `${TABLE_NAME}` (`category`, `alloc`)"
           },
           {
-            "name": "index_files_source_mtime_alloc",
-            "unique": false,
-            "columnNames": [
-              "source",
-              "mtime",
-              "alloc"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_files_source_mtime_alloc` ON `${TABLE_NAME}` (`source`, `mtime`, `alloc`)"
-          },
-          {
-            "name": "index_files_month_category_alloc",
-            "unique": false,
-            "columnNames": [
-              "month",
-              "category",
-              "alloc"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_files_month_category_alloc` ON `${TABLE_NAME}` (`month`, `category`, `alloc`)"
-          },
-          {
-            "name": "index_files_size",
-            "unique": false,
-            "columnNames": [
-              "size"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_files_size` ON `${TABLE_NAME}` (`size`)"
-          },
-          {
             "name": "index_files_folder_id_alloc",
             "unique": false,
             "columnNames": [
@@ -285,25 +245,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_files_folder_id_alloc` ON `${TABLE_NAME}` (`folder_id`, `alloc`)"
-          },
-          {
-            "name": "index_files_compressible_mtime",
-            "unique": false,
-            "columnNames": [
-              "compressible",
-              "mtime"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_files_compressible_mtime` ON `${TABLE_NAME}` (`compressible`, `mtime`)"
-          },
-          {
-            "name": "index_files_name",
-            "unique": false,
-            "columnNames": [
-              "name"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_files_name` ON `${TABLE_NAME}` (`name`)"
           }
         ],
         "foreignKeys": [
@@ -982,7 +923,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2d576037ad212bf9d51758cf49400de3')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9f397d88671e101ab00d56d95cbdc567')"
     ]
   }
 }

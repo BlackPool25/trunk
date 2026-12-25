@@ -24,7 +24,10 @@ fun StorageAuditorTheme(
 ) {
     val scheme = if (darkTheme) GroveDarkColorScheme else GroveLightColorScheme
     val tones = if (darkTheme) GroveDarkTones else GroveLightTones
-    CompositionLocalProvider(LocalGroveTones provides tones) {
+    CompositionLocalProvider(
+        LocalGroveTones provides tones,
+        LocalGroveOutlineStrong provides if (darkTheme) GroveDark.outlineStrong else GroveLight.outlineStrong,
+    ) {
         MaterialExpressiveTheme(
             colorScheme = scheme,
             typography = TrunkTypography,

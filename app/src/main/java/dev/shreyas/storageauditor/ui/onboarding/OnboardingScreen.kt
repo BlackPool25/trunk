@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -65,9 +68,10 @@ fun OnboardingScreen(onGranted: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(scheme.background)
+            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
@@ -89,7 +93,7 @@ fun OnboardingScreen(onGranted: () -> Unit) {
         Text("Storage, accounted for.", style = typography.titleMedium, color = scheme.onSurfaceVariant)
         Spacer(Modifier.height(20.dp))
         Text(
-            "See what is really using your phone's storage, and keep what matters.",
+            "See what is really using your phone’s storage, and keep what matters.",
             style = typography.bodyLarge,
             color = scheme.onBackground,
         )
@@ -113,7 +117,7 @@ fun OnboardingScreen(onGranted: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Button(
             onClick = { launchSettings(AllFilesAccess.manageAllFilesIntent(context)) },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = RoundedCornerShape(28.dp),
             colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
         ) {
@@ -122,14 +126,15 @@ fun OnboardingScreen(onGranted: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         TextButton(
             onClick = { launchSettings(AllFilesAccess.appDetailsIntent(context)) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
             Text(
-                "Can't find the toggle? Open App Info",
+                "Can’t find the toggle? Open App Info",
                 style = typography.labelMedium,
                 color = scheme.primary,
                 textAlign = TextAlign.Center,
             )
         }
+        Spacer(Modifier.height(8.dp))
     }
 }
