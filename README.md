@@ -52,7 +52,7 @@ Trunk takes the opposite approach:
 
 ### Download the APK
 
-Grab the latest pre-release APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v0.1.0: [`trunk-0.1.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v0.1.0/trunk-0.1.0.apk) (2.5 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
+Grab the latest pre-release APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v0.1.1: [`trunk-0.1.1.apk`](https://github.com/BlackPool25/trunk/releases/download/v0.1.1/trunk-0.1.1.apk) (2.5 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
 
 ### Build from source
 
@@ -180,6 +180,7 @@ DESIGN.md       design system source of truth
 | [Testing](docs/testing.md) | Unit and instrumented test suites, device QA checklist, known gaps |
 | [Benchmarks](docs/benchmarks.md) | Device measurement template and capture commands |
 | [Licenses](docs/licenses.md) | GPL-3.0, bundled OFL fonts, Apache-2.0 components |
+| [Releases](docs/releases/v0.1.1.md) | Release notes for v0.1.1 |
 
 ## Roadmap at a glance
 
