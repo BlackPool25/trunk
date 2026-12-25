@@ -39,6 +39,12 @@ interface FolderDao {
     @Query("SELECT id, name FROM folders WHERE parent_id = :parentId")
     suspend fun childrenOf(parentId: Long): List<FolderRefRow>
 
+    @Query(
+        "SELECT id, name, path, alloc, file_count FROM folders " +
+            "WHERE parent_id = :parentId ORDER BY alloc DESC, name ASC",
+    )
+    suspend fun childrenWithStats(parentId: Long): List<FolderChildRow>
+
     @Query("SELECT id FROM folders WHERE parent_id = :parentId")
     suspend fun childIds(parentId: Long): List<Long>
 

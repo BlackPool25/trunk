@@ -247,59 +247,49 @@ private fun ScanStatusLine(state: DashboardUiState) {
 fun StorageBar(state: DashboardUiState) {
     val scheme = MaterialTheme.colorScheme
     val tones = LocalGroveTones.current
-    val preScan = state.latestScan == null
-    val free = state.storageFree.coerceAtLeast(0)
-    val used = (state.storageTotal - free).coerceAtLeast(0)
-    val remainder = (used - state.totalAlloc).coerceAtLeast(0)
-    val fillSegments: List<Pair<Color, Long>> = remember(
-        preScan, state.categories, state.totalAlloc, state.storageTotal, state.storageFree, scheme.onSurfaceVariant,
+    val segments: List<BarSegment> = remember(
+        state.categories, state.totalAlloc, state.storageTotal, state.storageFree, state.latestScan,
     ) {
-        if (preScan) {
-            if (used > 0) listOf(scheme.onSurfaceVariant.copy(alpha = 0.55f) to used) else emptyList()
-        } else {
-            buildList {
-                for (slice in state.categories) {
-                    if (slice.alloc > 0) add(tonesFor(tones, slice.category).fill to slice.alloc)
-                }
-                if (remainder > 0) add(scheme.onSurfaceVariant to remainder)
-            }
+        StorageBarModel.build(
+            categories = state.categories.map { it.category to it.alloc },
+            totalAlloc = state.totalAlloc,
+            storageTotal = state.storageTotal,
+            storageFree = state.storageFree,
+            hasScan = state.latestScan != null,
+        )
+    }
+    val colors: List<Color> = segments.map { segment ->
+        when (segment.kind) {
+            BarSegmentKind.CATEGORY -> tonesFor(tones, segment.category ?: Category.OTHER).fill
+            BarSegmentKind.EVERYTHING_ELSE -> scheme.onSurfaceVariant
+            BarSegmentKind.FREE -> scheme.secondaryContainer
         }
     }
-    val totalValue = state.storageTotal.coerceAtLeast(1L)
-    val trackColor = scheme.surface
-    val borderColor = LocalGroveOutlineStrong.current
-    Canvas(modifier = Modifier.fillMaxWidth().height(16.dp)) {
+    val totalValue = segments.sumOf { it.value }.coerceAtLeast(1L)
+    val trackColor = scheme.surfaceVariant.copy(alpha = 0.5f)
+    Canvas(modifier = Modifier.fillMaxWidth().height(18.dp)) {
         val radius = CornerRadius(size.height / 2f)
-        val strokePx = 1.dp.toPx()
-        drawRoundRect(color = trackColor, cornerRadius = radius)
+        if (segments.isEmpty()) {
+            drawRoundRect(color = trackColor, cornerRadius = radius)
+            return@Canvas
+        }
         val gap = 3.dp.toPx()
-        val inset = strokePx
-        val usableWidth = (size.width - inset * 2f).coerceAtLeast(1f)
-        var x = inset
-        fillSegments.forEachIndexed { index, pair ->
-            val color = pair.first
-            val value = pair.second
-            val fraction = value.toFloat() / totalValue.toFloat()
-            val segmentWidth = usableWidth * fraction
-            val isLast = index == fillSegments.lastIndex
+        var x = 0f
+        segments.forEachIndexed { index, segment ->
+            val fraction = segment.value.toFloat() / totalValue.toFloat()
+            val segmentWidth = size.width * fraction
+            val isLast = index == segments.lastIndex
             val drawnWidth = if (isLast) segmentWidth else (segmentWidth - gap).coerceAtLeast(0f)
-            if (drawnWidth > 1f) {
+            if (drawnWidth > 0.5f) {
                 drawRoundRect(
-                    color = color,
-                    topLeft = Offset(x, inset),
-                    size = Size(drawnWidth, size.height - inset * 2f),
+                    color = colors[index],
+                    topLeft = Offset(x, 0f),
+                    size = Size(drawnWidth, size.height),
                     cornerRadius = radius,
                 )
             }
             x += segmentWidth
         }
-        drawRoundRect(
-            color = borderColor.copy(alpha = 0.8f),
-            topLeft = Offset(strokePx / 2f, strokePx / 2f),
-            size = Size(size.width - strokePx, size.height - strokePx),
-            cornerRadius = radius,
-            style = Stroke(width = strokePx),
-        )
     }
 }
 

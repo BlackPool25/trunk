@@ -24,17 +24,33 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
-fun DashboardRoute(viewModel: DashboardViewModel = viewModel()) {
+fun DashboardRoute(
+    onCategoryClick: (dev.shreyas.storageauditor.model.Category) -> Unit = {},
+    onFolderClick: (String) -> Unit = {},
+    viewModel: DashboardViewModel = viewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.refreshStorage()
         onPauseOrDispose { }
     }
-    DashboardScreen(state = state, onScan = viewModel::scan, onCancelScan = viewModel::cancelScan)
+    DashboardScreen(
+        state = state,
+        onScan = viewModel::scan,
+        onCancelScan = viewModel::cancelScan,
+        onCategoryClick = onCategoryClick,
+        onFolderClick = onFolderClick,
+    )
 }
 
 @Composable
-fun DashboardScreen(state: DashboardUiState, onScan: () -> Unit, onCancelScan: () -> Unit) {
+fun DashboardScreen(
+    state: DashboardUiState,
+    onScan: () -> Unit,
+    onCancelScan: () -> Unit,
+    onCategoryClick: (dev.shreyas.storageauditor.model.Category) -> Unit = {},
+    onFolderClick: (String) -> Unit = {},
+) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     LazyColumn(
@@ -59,7 +75,7 @@ fun DashboardScreen(state: DashboardUiState, onScan: () -> Unit, onCancelScan: (
                 Column { Spacer(Modifier.height(8.dp)); SectionTitle("What’s in your storage") }
             }
             items(state.categories, key = { "cat_${it.category.name}" }) { slice ->
-                CategoryRowRow(slice, state.totalAlloc)
+                CategoryRowRow(slice, state.totalAlloc, onClick = { onCategoryClick(slice.category) })
             }
         } else if (state.latestScan == null && !state.scanning) {
             item(key = "intro") {
@@ -71,7 +87,7 @@ fun DashboardScreen(state: DashboardUiState, onScan: () -> Unit, onCancelScan: (
                 Column { Spacer(Modifier.height(8.dp)); SectionTitle("Biggest folders") }
             }
             items(state.topFolders, key = { "folder_${it.path}" }) { folder ->
-                FolderRow(folder)
+                FolderRow(folder, onClick = { onFolderClick(folder.path) })
             }
         }
         if (state.latestScan != null) {

@@ -189,8 +189,8 @@ Known limitations in v0.1:
 
 | Item | Location | Note | Target |
 |---|---|---|---|
-| Explore, Clean and History are placeholders | `ui/AppRoot.kt` | Current release focuses on scan core and Home; placeholder copy names the next release | v0.2 |
-| No expressive hero spring or custom press-scale yet | HeroCard, buttons | Follows once the remaining screens exist | v0.2 |
+| Clean tab is a placeholder | `ui/AppRoot.kt` | Explore, directory browsing, Basket and History/Trash shipped in v0.2; Clean workflows are next | v0.3 |
+| No expressive hero spring or custom press-scale yet | HeroCard, buttons | Core flows shipped first; motion polish follows | v0.3 |
 | No dynamic-color ("wallpaper colors") toggle | Theme | Fixed Calm Grove palette keeps category tones legible | v0.2 |
 | No on-device visual QA yet | App-wide | No physical device was attached while building v0.1; run the checklist in `docs/testing.md` | next device run |
 | Sound pack not implemented | Settings | Needs the Clean and Trash flows to attach to | v0.2–v0.4 |

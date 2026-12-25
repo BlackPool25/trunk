@@ -1,6 +1,7 @@
 package dev.shreyas.storageauditor.ui.dashboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,13 +35,17 @@ import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
 
 @Composable
-fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long) {
+fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val tone = toneFor(slice.category)
     val fraction = if (totalAlloc > 0) slice.alloc.toFloat() / totalAlloc.toFloat() else 0f
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -75,17 +80,27 @@ fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long) {
             color = scheme.onSurface,
             textAlign = TextAlign.End,
             maxLines = 1,
-            modifier = Modifier.widthIn(min = 88.dp),
+            modifier = Modifier.widthIn(min = 82.dp),
+        )
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
 
 @Composable
-fun FolderRow(item: FolderItem) {
+fun FolderRow(item: FolderItem, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -108,7 +123,7 @@ fun FolderRow(item: FolderItem) {
         Spacer(Modifier.width(12.dp))
         Column(
             horizontalAlignment = Alignment.End,
-            modifier = Modifier.widthIn(min = 88.dp),
+            modifier = Modifier.widthIn(min = 82.dp),
         ) {
             Text(ByteFormat.format(item.alloc), style = MonoStyle, color = scheme.onSurface, textAlign = TextAlign.End, maxLines = 1)
             Text(
@@ -119,6 +134,12 @@ fun FolderRow(item: FolderItem) {
                 maxLines = 1,
             )
         }
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

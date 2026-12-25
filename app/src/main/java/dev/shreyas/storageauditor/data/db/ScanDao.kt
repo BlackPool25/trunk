@@ -33,4 +33,7 @@ interface ScanDao {
 
     @Query("SELECT * FROM scans ORDER BY id DESC LIMIT 1")
     suspend fun latest(): ScanEntity?
+
+    @Query("SELECT * FROM scans WHERE complete = 1 ORDER BY id DESC LIMIT 10")
+    fun observeRecentComplete(): Flow<List<ScanEntity>>
 }

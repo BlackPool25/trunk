@@ -45,6 +45,32 @@ data class ExistingFileRow(
     val month: Int,
 )
 
+data class BrowseFileRow(
+    val id: Long,
+    val name: String,
+    val path: String,
+    val size: Long,
+    val alloc: Long,
+    val mtime: Long,
+    val category: Category,
+)
+
+data class BrowseStatsRow(
+    val count: Int,
+    @ColumnInfo(name = "total_alloc") val totalAlloc: Long,
+    val largest: Long,
+    val oldest: Long,
+    val newest: Long,
+)
+
+data class FolderChildRow(
+    val id: Long,
+    val name: String,
+    val path: String,
+    val alloc: Long,
+    @ColumnInfo(name = "file_count") val fileCount: Int,
+)
+
 data class FolderStatsRow(
     val id: Long,
     val alloc: Long,

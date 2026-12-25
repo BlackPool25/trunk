@@ -41,10 +41,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.shreyas.storageauditor.R
+import dev.shreyas.storageauditor.data.SelectionBasket
+import dev.shreyas.storageauditor.model.Category
 import dev.shreyas.storageauditor.permissions.AllFilesAccess
+import dev.shreyas.storageauditor.ui.basket.BasketRoute
+import dev.shreyas.storageauditor.ui.basket.BasketSummaryBar
+import dev.shreyas.storageauditor.ui.browser.BrowserRoute
+import dev.shreyas.storageauditor.ui.browser.BrowserTarget
 import dev.shreyas.storageauditor.ui.dashboard.DashboardRoute
+import dev.shreyas.storageauditor.ui.history.HistoryRoute
 import dev.shreyas.storageauditor.ui.onboarding.OnboardingScreen
+
+private sealed interface DetailScreen {
+    data class CategoryDetail(val category: Category) : DetailScreen
+    data class FolderDetail(val path: String) : DetailScreen
+    data object Basket : DetailScreen
+}
 
 private data class NavItem(val label: String, val icon: Int)
 
@@ -73,27 +87,75 @@ fun AppRoot() {
 @Composable
 private fun MainTabs() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    BackHandler(enabled = tab != 0) { tab = 0 }
+    var stack by remember { mutableStateOf<List<DetailScreen>>(emptyList()) }
+    val basket by SelectionBasket.items.collectAsStateWithLifecycle()
+
+    BackHandler(enabled = stack.isNotEmpty() || tab != 0) {
+        if (stack.isNotEmpty()) {
+            stack = stack.dropLast(1)
+        } else {
+            tab = 0
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = { TrunkBottomBar(selected = tab, onSelect = { tab = it }) },
+        bottomBar = {
+            if (stack.isEmpty()) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (basket.isNotEmpty()) {
+                        Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
+                            BasketSummaryBar(
+                                count = basket.size,
+                                bytes = basket.values.sumOf { it.alloc },
+                                onReview = { stack = stack + DetailScreen.Basket },
+                            )
+                        }
+                    }
+                    TrunkBottomBar(
+                        selected = tab,
+                        onSelect = {
+                            tab = it
+                            stack = emptyList()
+                        },
+                    )
+                }
+            }
+        },
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
-            when (tab) {
-                0 -> DashboardRoute()
-                1 -> PlaceholderScreen(
-                    title = "Explore",
-                    body = "Not built yet. The folder map, filters and file browser are planned for the next release.",
+            val top = stack.lastOrNull()
+            when {
+                top is DetailScreen.CategoryDetail -> BrowserRoute(
+                    target = BrowserTarget.CategoryTarget(top.category),
+                    onBack = { stack = stack.dropLast(1) },
+                    onOpenFolder = { stack = stack + DetailScreen.FolderDetail(it) },
+                    onOpenBasket = { stack = stack + DetailScreen.Basket },
                 )
-                2 -> PlaceholderScreen(
-                    title = "Clean",
-                    body = "Not built yet. Duplicates, compression, archives and trash tools are planned for later releases.",
+                top is DetailScreen.FolderDetail -> BrowserRoute(
+                    target = BrowserTarget.FolderTarget(top.path),
+                    onBack = { stack = stack.dropLast(1) },
+                    onOpenFolder = { stack = stack + DetailScreen.FolderDetail(it) },
+                    onOpenBasket = { stack = stack + DetailScreen.Basket },
                 )
-                else -> PlaceholderScreen(
-                    title = "History",
-                    body = "Not built yet. Scan history and the reclaim log are planned for the next release.",
-                )
+                top is DetailScreen.Basket -> BasketRoute(onBack = { stack = stack.dropLast(1) })
+                else -> when (tab) {
+                    0 -> DashboardRoute(
+                        onCategoryClick = { stack = stack + DetailScreen.CategoryDetail(it) },
+                        onFolderClick = { stack = stack + DetailScreen.FolderDetail(it) },
+                    )
+                    1 -> BrowserRoute(
+                        target = BrowserTarget.AllFiles,
+                        onOpenFolder = { stack = stack + DetailScreen.FolderDetail(it) },
+                        onOpenBasket = { stack = stack + DetailScreen.Basket },
+                    )
+                    2 -> PlaceholderScreen(
+                        title = "Clean",
+                        body = "Duplicates, similar photos, WhatsApp cleanup, compression and archives are planned for the next releases. For now, open a category or Explore, tap files to add them to your basket, and move them to Trash.",
+                    )
+                    else -> HistoryRoute()
+                }
             }
         }
     }

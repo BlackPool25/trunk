@@ -65,4 +65,26 @@ interface FileDao {
 
     @Query("SELECT COUNT(*) FROM files WHERE folder_id = :folderId")
     suspend fun countInFolder(folderId: Long): Int
+
+    @Query(
+        "SELECT id, name, path, size, alloc, mtime, category FROM files " +
+            "WHERE (:category IS NULL OR category = :category) " +
+            "AND (:query = '' OR name LIKE '%' || :query || '%' OR path LIKE '%' || :query || '%') " +
+            "ORDER BY alloc DESC, id ASC LIMIT :limit OFFSET :offset",
+    )
+    suspend fun browse(category: Category?, query: String, limit: Int, offset: Int): List<BrowseFileRow>
+
+    @Query(
+        "SELECT COUNT(*) AS count, COALESCE(SUM(alloc), 0) AS total_alloc, COALESCE(MAX(alloc), 0) AS largest, " +
+            "COALESCE(MIN(mtime), 0) AS oldest, COALESCE(MAX(mtime), 0) AS newest FROM files " +
+            "WHERE (:category IS NULL OR category = :category) " +
+            "AND (:query = '' OR name LIKE '%' || :query || '%' OR path LIKE '%' || :query || '%')",
+    )
+    suspend fun browseStats(category: Category?, query: String): BrowseStatsRow
+
+    @Query(
+        "SELECT id, name, path, size, alloc, mtime, category FROM files " +
+            "WHERE folder_id = :folderId ORDER BY alloc DESC, id ASC LIMIT :limit OFFSET :offset",
+    )
+    suspend fun browseInFolder(folderId: Long, limit: Int, offset: Int): List<BrowseFileRow>
 }

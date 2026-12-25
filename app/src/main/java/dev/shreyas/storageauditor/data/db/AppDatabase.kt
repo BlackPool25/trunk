@@ -26,6 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun fileDao(): FileDao
     abstract fun scanDao(): ScanDao
     abstract fun reclaimDao(): ReclaimDao
+    abstract fun trashDao(): TrashDao
 
     companion object {
         @Volatile

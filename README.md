@@ -17,7 +17,7 @@
 No account. No network permission. No root. No ads. Just your storage, accounted for.
 
 > [!NOTE]
-> **Status: v0.1 — scan core + Home dashboard.** The metadata-only scanner, index, permission flow and Home screen are implemented and unit-tested. Explore, Clean and History are placeholders; duplicates, trash, compression, archives and video tools are designed and scheduled — see the [roadmap](docs/roadmap.md). Device-measured performance numbers are published only after a physical-phone benchmark run.
+> **Status: v0.2 — scan core, Home, Explore, Basket, Trash and History.** Tap any category or folder for an explanation and its contents, collect files in an app-wide basket from anywhere, and move them to a restorable Trash with Undo. The Clean tab (duplicates, compression, archives, WhatsApp cleanup) is still planned — see the [roadmap](docs/roadmap.md). Device benchmarks are recorded only from physical-phone runs.
 
 ---
 
@@ -35,24 +35,25 @@ Trunk takes the opposite approach:
 
 ## Features
 
-| Area | Available now (v0.1) | Planned |
+| Area | Available now (v0.2) | Planned |
 |---|---|---|
 | Scanning | Parallel metadata-only walk (3–8 workers), exclusions, symlink skipping, read-error safety, cancellation, persistent Room index, incremental rescan | — |
 | Classification | Images, videos, audio, documents, APKs, archives, other; `YYYYMM` age buckets; WhatsApp regular / Business / legacy folders, `Sent`, `.Statuses`, `.Thumbnails`, protected backups | More MIME sniffing and screenshot detection |
-| Home | Free-space hero, segmented storage bar, category breakdown, biggest folders, Everything-else accounting, scan progress, index stats | Reclaimable suggestions, history ledger |
-| Explore | — | Rounded squarified treemap, breadcrumb zoom, linked list, search, paging, filters |
+| Home | Free-space hero, fixed segmented storage bar, category breakdown, biggest folders, Everything-else accounting, scan progress, index stats | Reclaimable suggestions |
+| Category & folder detail | Tap any category or folder: explanation, total size, share, count, largest file, date range, subfolders, largest-first paged files, folder → Trash | Saved filters, protected folders |
+| Explore | Search by name/path, category filter chips, largest-first paged file list | Rounded squarified treemap, breadcrumb zoom |
+| Basket | App-wide selection across categories, folders and search; review, remove, clear; confirmed batch Move to Trash; Undo | — |
+| Trash & History | Restorable Trash for files and folders, 30-day expiry, restore / purge / empty, reclaimed ledger, recent scans | Verified-originals purge, activity log |
 | Clean | — | Duplicates, similar/burst photos with compare view, old WhatsApp media, hidden `.thumbnails` cleanup, large files/APKs/empty folders, orphan suggestions |
 | Compress | — | Photos → WebP (EXIF preserved), WAV → FLAC (lossless, verified), video presets (HEVC/H.264, fit-under-size), period ZIP archives + extract |
-| Trash | — | File/folder trash with restore window, verified-originals purge, auto-purge |
 | Apps & caches | — | Optional Usage Access per-app code/data/cache breakdown |
-| History | — | Scan timeline, reclaim ledger, jobs, activity |
-| Design | Calm Grove system, Material 3 Expressive theme, 3 bundled fonts, light/dark, floating pill navigation | Expressive hero motion, optional 3-sound pack, wallpaper-color toggle |
+| Design | Calm Grove system, Material 3 Expressive theme, 3 bundled fonts, finished app icon, light/dark, floating pill navigation | Expressive hero motion, optional 3-sound pack, wallpaper-color toggle |
 
 ## Install
 
 ### Download the APK
 
-Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v0.1.2: [`trunk-0.1.2.apk`](https://github.com/BlackPool25/trunk/releases/download/v0.1.2/trunk-0.1.2.apk) (2.5 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
+Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v0.2.0: [`trunk-0.2.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v0.2.0/trunk-0.2.0.apk) (3.2 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
 
 ### Build from source
 
@@ -180,18 +181,18 @@ DESIGN.md       design system source of truth
 | [Testing](docs/testing.md) | Unit and instrumented test suites, device QA checklist, known gaps |
 | [Benchmarks](docs/benchmarks.md) | Device measurement template and capture commands |
 | [Licenses](docs/licenses.md) | GPL-3.0, bundled OFL fonts, Apache-2.0 components |
-| [Releases](docs/releases/v0.1.2.md) | Release notes for v0.1.2 |
+| [Releases](docs/releases/v0.2.0.md) | Release notes for v0.2.0 |
 
 ## Roadmap at a glance
 
 | Release | Focus |
 |---|---|
-| **v0.1** (now) | Scan core, Room index, Home dashboard, permission flow, design system |
-| **v0.2** | Explore treemap + filters, Trash (files and folders), suggestions, WhatsApp screen, Apps & caches, History, protected folders, sound pack |
-| **v0.3** | Exact duplicates, similar/burst photos with compare view |
+| **v0.1** | Scan core, Room index, Home dashboard, permission flow, design system |
+| **v0.2** (now) | Explore browse/search, category & folder details, app-wide Basket, Trash + Undo, History ledger, fixed storage bar |
+| **v0.3** | Clean insights: duplicates, similar photos, WhatsApp screen, hidden caches, suggestions, Explore treemap |
 | **v0.4** | Photo → WebP, WAV → FLAC, period ZIP archives + extract, persistent job service |
 | **v0.5** | Video presets: Balanced, Save space, Fit under size |
-| **v0.6** | Hardening, device QA, release signing |
+| **v0.6** | Apps & caches, protected folders, settings, hardening, device QA, release signing |
 
 Details and acceptance notes: [`docs/roadmap.md`](docs/roadmap.md).
 
