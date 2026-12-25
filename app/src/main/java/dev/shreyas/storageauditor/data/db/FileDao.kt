@@ -4,6 +4,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RawQuery
+import androidx.sqlite.db.SupportSQLiteQuery
 import dev.shreyas.storageauditor.model.Category
 import dev.shreyas.storageauditor.model.ProtectedKind
 import dev.shreyas.storageauditor.model.Source
@@ -87,4 +89,7 @@ interface FileDao {
             "WHERE folder_id = :folderId ORDER BY alloc DESC, id ASC LIMIT :limit OFFSET :offset",
     )
     suspend fun browseInFolder(folderId: Long, limit: Int, offset: Int): List<BrowseFileRow>
+
+    @RawQuery
+    suspend fun browseRaw(query: SupportSQLiteQuery): List<BrowseFileRow>
 }

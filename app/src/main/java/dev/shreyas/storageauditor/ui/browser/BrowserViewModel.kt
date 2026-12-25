@@ -18,6 +18,7 @@ import dev.shreyas.storageauditor.trash.TrashManager
 import dev.shreyas.storageauditor.ui.dashboard.categoryLabel
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
+import androidx.sqlite.db.SimpleSQLiteQuery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -32,6 +33,14 @@ sealed interface BrowserTarget {
     data class CategoryTarget(val category: Category) : BrowserTarget
     data class FolderTarget(val path: String) : BrowserTarget
     data object AllFiles : BrowserTarget
+}
+
+enum class BrowserSort(val label: String) {
+    SIZE_DESC("Largest first"),
+    SIZE_ASC("Smallest first"),
+    NEWEST("Newest first"),
+    OLDEST("Oldest first"),
+    NAME("Name A–Z"),
 }
 
 data class BrowserFile(
@@ -78,6 +87,7 @@ data class BrowserUiState(
     val busy: Boolean = false,
     val query: String = "",
     val categoryFilter: Category? = null,
+    val sort: BrowserSort = BrowserSort.SIZE_DESC,
     val confirm: DeletePrompt? = null,
     val snackbar: BrowserSnackbar? = null,
     val canDeleteFolder: Boolean = false,
@@ -124,7 +134,7 @@ class BrowserViewModel(
         _state.update { it.copy(loadingMore = true) }
         viewModelScope.launch {
             val next = withContext(Dispatchers.IO) {
-                runCatching { fetchFiles(current.query, current.categoryFilter, current.files.size) }.getOrNull()
+                runCatching { fetchFiles(current.sort, current.query, current.categoryFilter, current.files.size) }.getOrNull()
             }
             if (next == null) {
                 _state.update { it.copy(loadingMore = false) }
@@ -222,6 +232,13 @@ class BrowserViewModel(
         scheduleReload()
     }
 
+    fun setSort(sort: BrowserSort) {
+        if (_state.value.sort == sort) return
+        _state.update { it.copy(sort = sort) }
+        searchJob?.cancel()
+        viewModelScope.launch { loadInitialInternal() }
+    }
+
     private fun scheduleReload() {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
@@ -234,7 +251,7 @@ class BrowserViewModel(
         _state.update { it.copy(loading = true, loadingMore = false, loadError = null) }
         val snapshot = _state.value
         val loaded = withContext(Dispatchers.IO) {
-            runCatching { buildLoadedState(snapshot.query, snapshot.categoryFilter) }.getOrNull()
+            runCatching { buildLoadedState(snapshot.sort, snapshot.query, snapshot.categoryFilter) }.getOrNull()
         }
         if (loaded == null) {
             _state.update { it.copy(loading = false, loadError = "Couldn’t load files. Try again.") }
@@ -249,13 +266,13 @@ class BrowserViewModel(
         }
     }
 
-    private suspend fun buildLoadedState(query: String, categoryFilter: Category?): BrowserUiState {
+    private suspend fun buildLoadedState(sort: BrowserSort, query: String, categoryFilter: Category?): BrowserUiState {
         return when (target) {
             is BrowserTarget.CategoryTarget -> {
                 val category = target.category
                 val stats = fileDao.browseStats(category, "")
                 val totalStorageFiles = fileDao.totalAlloc()
-                val files = fetchFiles("", null, 0)
+                val files = fetchFiles(sort, "", null, 0)
                 val share = if (totalStorageFiles > 0) {
                     CountFormat.percent(stats.totalAlloc.toFloat() / totalStorageFiles.toFloat())
                 } else {
@@ -263,7 +280,7 @@ class BrowserViewModel(
                 }
                 BrowserUiState(
                     title = categoryLabel(category),
-                    explanation = "${categoryExplanation(category)} They take ${ByteFormat.format(stats.totalAlloc)}, $share of your files’ space.",
+                    explanation = "${categoryExplanation(category)} They take ${ByteFormat.format(stats.totalAlloc)}, $share of your files’ space. Tap a file to add it to your basket; tap its thumbnail to preview.",
                     totalCount = stats.count,
                     totalAlloc = stats.totalAlloc,
                     largest = stats.largest,
@@ -274,6 +291,7 @@ class BrowserViewModel(
                     loading = false,
                     query = "",
                     categoryFilter = null,
+                    sort = sort,
                 )
             }
             is BrowserTarget.FolderTarget -> {
@@ -291,14 +309,14 @@ class BrowserViewModel(
                 } else {
                     currentFolderId = folder.id
                     val children = folderDao.childrenWithStats(folder.id)
-                    val files = fetchFiles("", null, 0)
+                    val files = fetchFiles(sort, "", null, 0)
                     val relative = SafePaths.relativeTo(normalized, root)
                     BrowserUiState(
                         title = if (normalized == root) "Internal storage" else folder.name,
                         explanation = if (relative.isEmpty()) {
-                            "Everything indexed on shared storage. Open folders below, or tap files to add them to your basket."
+                            "Everything indexed on shared storage. Open folders below, tap files to add them to your basket, or tap a thumbnail to preview."
                         } else {
-                            "Everything stored in this folder, including its subfolders (${relative}). Open folders below, tap files to add them to your basket, or move the whole folder to Trash."
+                            "Everything stored in this folder, including its subfolders (${relative}). Open folders, tap files to add them to your basket, tap a thumbnail to preview, or move the whole folder to Trash."
                         },
                         totalCount = folder.fileCount,
                         totalAlloc = folder.alloc,
@@ -313,10 +331,10 @@ class BrowserViewModel(
             }
             BrowserTarget.AllFiles -> {
                 val stats = fileDao.browseStats(categoryFilter, query)
-                val files = fetchFiles(query, categoryFilter, 0)
+                val files = fetchFiles(sort, query, categoryFilter, 0)
                 BrowserUiState(
                     title = "Explore",
-                    explanation = "Search and browse everything Trunk indexed on shared storage, largest first. Tap files to add them to your basket.",
+                    explanation = "Search and browse everything Trunk indexed on shared storage. Tap files to add them to your basket; tap a thumbnail to preview.",
                     totalCount = stats.count,
                     totalAlloc = stats.totalAlloc,
                     largest = stats.largest,
@@ -327,20 +345,48 @@ class BrowserViewModel(
                     loading = false,
                     query = query,
                     categoryFilter = categoryFilter,
+                    sort = sort,
                 )
             }
         }
     }
 
-    private suspend fun fetchFiles(query: String, categoryFilter: Category?, offset: Int): List<BrowserFile> {
-        val rows: List<BrowseFileRow> = when (target) {
-            is BrowserTarget.CategoryTarget -> fileDao.browse(target.category, "", PAGE, offset)
+    private suspend fun fetchFiles(sort: BrowserSort, query: String, categoryFilter: Category?, offset: Int): List<BrowserFile> {
+        val sql = StringBuilder("SELECT id, name, path, size, alloc, mtime, category FROM files WHERE 1 = 1")
+        val args = ArrayList<Any?>()
+        when (target) {
+            is BrowserTarget.CategoryTarget -> {
+                sql.append(" AND category = ?")
+                args.add(target.category.name)
+            }
             is BrowserTarget.FolderTarget -> {
                 val folderId = currentFolderId ?: return emptyList()
-                fileDao.browseInFolder(folderId, PAGE, offset)
+                sql.append(" AND folder_id = ?")
+                args.add(folderId)
             }
-            BrowserTarget.AllFiles -> fileDao.browse(categoryFilter, query, PAGE, offset)
+            BrowserTarget.AllFiles -> {
+                if (categoryFilter != null) {
+                    sql.append(" AND category = ?")
+                    args.add(categoryFilter.name)
+                }
+                if (query.isNotEmpty()) {
+                    sql.append(" AND (name LIKE '%' || ? || '%' OR path LIKE '%' || ? || '%')")
+                    args.add(query)
+                    args.add(query)
+                }
+            }
         }
+        val order = when (sort) {
+            BrowserSort.SIZE_DESC -> "alloc DESC, id ASC"
+            BrowserSort.SIZE_ASC -> "alloc ASC, id ASC"
+            BrowserSort.NEWEST -> "mtime DESC, id ASC"
+            BrowserSort.OLDEST -> "mtime ASC, id ASC"
+            BrowserSort.NAME -> "name COLLATE NOCASE ASC, id ASC"
+        }
+        sql.append(" ORDER BY ").append(order).append(" LIMIT ? OFFSET ?")
+        args.add(PAGE)
+        args.add(offset)
+        val rows: List<BrowseFileRow> = fileDao.browseRaw(SimpleSQLiteQuery(sql.toString(), args.toTypedArray()))
         return rows.map { BrowserFile(it.id, it.name, it.path, it.size, it.alloc, it.mtime, it.category) }
     }
 

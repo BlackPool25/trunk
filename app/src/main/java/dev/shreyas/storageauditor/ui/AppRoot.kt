@@ -53,11 +53,13 @@ import dev.shreyas.storageauditor.ui.browser.BrowserTarget
 import dev.shreyas.storageauditor.ui.dashboard.DashboardRoute
 import dev.shreyas.storageauditor.ui.history.HistoryRoute
 import dev.shreyas.storageauditor.ui.onboarding.OnboardingScreen
+import dev.shreyas.storageauditor.ui.settings.SettingsRoute
 
 private sealed interface DetailScreen {
     data class CategoryDetail(val category: Category) : DetailScreen
     data class FolderDetail(val path: String) : DetailScreen
     data object Basket : DetailScreen
+    data object Settings : DetailScreen
 }
 
 private data class NavItem(val label: String, val icon: Int)
@@ -140,10 +142,12 @@ private fun MainTabs() {
                     onOpenBasket = { stack = stack + DetailScreen.Basket },
                 )
                 top is DetailScreen.Basket -> BasketRoute(onBack = { stack = stack.dropLast(1) })
+                top is DetailScreen.Settings -> SettingsRoute(onBack = { stack = stack.dropLast(1) })
                 else -> when (tab) {
                     0 -> DashboardRoute(
                         onCategoryClick = { stack = stack + DetailScreen.CategoryDetail(it) },
                         onFolderClick = { stack = stack + DetailScreen.FolderDetail(it) },
+                        onSettingsClick = { stack = stack + DetailScreen.Settings },
                     )
                     1 -> BrowserRoute(
                         target = BrowserTarget.AllFiles,

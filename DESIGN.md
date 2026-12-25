@@ -189,7 +189,7 @@ Known limitations in v0.1:
 
 | Item | Location | Note | Target |
 |---|---|---|---|
-| Clean tab is a placeholder | `ui/AppRoot.kt` | Explore, directory browsing, Basket and History/Trash shipped in v0.2; Clean workflows are next | v0.3 |
+| Clean tab is a placeholder | `ui/AppRoot.kt` | Explore, browsing, Basket, Trash, previews and sorting shipped through v0.3; Clean workflows are next | v0.4 |
 | No expressive hero spring or custom press-scale yet | HeroCard, buttons | Core flows shipped first; motion polish follows | v0.3 |
 | No dynamic-color ("wallpaper colors") toggle | Theme | Fixed Calm Grove palette keeps category tones legible | v0.2 |
 | No on-device visual QA yet | App-wide | No physical device was attached while building v0.1; run the checklist in `docs/testing.md` | next device run |

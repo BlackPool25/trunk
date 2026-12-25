@@ -228,10 +228,9 @@ fun FolderBrowserRow(folder: BrowserFolder, onClick: () -> Unit) {
 }
 
 @Composable
-fun FileBrowserRow(file: BrowserFile, selected: Boolean, onClick: () -> Unit) {
+fun FileBrowserRow(file: BrowserFile, selected: Boolean, onClick: () -> Unit, onPreview: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    val tone = toneFor(file.category)
     val root = remember { SafePaths.normalize(StorageRoots.primaryRoot()) }
     val meta = remember(file.path, file.mtime, root) {
         buildString {
@@ -251,17 +250,7 @@ fun FileBrowserRow(file: BrowserFile, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(tone.container),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(categoryIcon(file.category)),
-                contentDescription = null,
-                tint = tone.onContainer,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        FileThumbnail(file = file, sizeDp = 40.dp, onClick = onPreview)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(

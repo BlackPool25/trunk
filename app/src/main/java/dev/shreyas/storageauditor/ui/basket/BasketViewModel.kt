@@ -9,6 +9,7 @@ import dev.shreyas.storageauditor.data.SelectionBasket
 import dev.shreyas.storageauditor.data.db.AppDatabase
 import dev.shreyas.storageauditor.scan.AndroidStatProvider
 import dev.shreyas.storageauditor.scan.ScanCoordinator
+import dev.shreyas.storageauditor.ui.savings.SavingsEstimator
 import dev.shreyas.storageauditor.trash.TrashManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ data class BasketSnackbar(val id: Long, val message: String, val canUndo: Boolea
 
 data class BasketUiState(
     val items: List<BasketItem> = emptyList(),
+    val estimatedSaving: Long = 0,
     val busy: Boolean = false,
     val confirm: Boolean = false,
     val snackbar: BasketSnackbar? = null,
@@ -46,7 +48,11 @@ class BasketViewModel(application: Application) : AndroidViewModel(application) 
     init {
         viewModelScope.launch {
             SelectionBasket.items.collect { map ->
-                _state.update { it.copy(items = map.values.toList()) }
+                val list = map.values.toList()
+                val estimated = list.sumOf { item ->
+                    SavingsEstimator.estimate(item.name, item.size)?.estimatedSavedBytes ?: 0L
+                }
+                _state.update { it.copy(items = list, estimatedSaving = estimated) }
             }
         }
     }

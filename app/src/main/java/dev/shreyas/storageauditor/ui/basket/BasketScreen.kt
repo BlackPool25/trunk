@@ -62,6 +62,7 @@ import dev.shreyas.storageauditor.ui.dashboard.categoryLabel
 import dev.shreyas.storageauditor.ui.dashboard.toneFor
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
+import dev.shreyas.storageauditor.ui.savings.SavingsEstimator
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
 
 /** Compact pill that summarises the app-wide basket and opens the review screen. */
@@ -181,7 +182,15 @@ fun BasketScreen(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(CountFormat.files(state.items.size.toLong()), style = typography.titleMedium, color = scheme.onSurface)
-                            Text(ByteFormat.format(totalBytes), style = typography.bodySmall, color = scheme.onSurfaceVariant)
+                            Text(
+                                if (state.estimatedSaving > 0) {
+                                    "${ByteFormat.format(totalBytes)} · est. save ${ByteFormat.format(state.estimatedSaving)}"
+                                } else {
+                                    ByteFormat.format(totalBytes)
+                                },
+                                style = typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
                         }
                         Button(
                             onClick = onAskDelete,
@@ -243,6 +252,20 @@ fun BasketScreen(
                                     style = typography.titleMedium,
                                     color = scheme.onSurface,
                                 )
+                                if (state.estimatedSaving > 0) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        "Estimated saving if archived or compressed: ${ByteFormat.format(state.estimatedSaving)}",
+                                        style = typography.titleMedium,
+                                        color = scheme.primary,
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        "Estimates only, based on file type and size. Compression and archiving are coming in the next release.",
+                                        style = typography.bodySmall,
+                                        color = scheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -326,6 +349,16 @@ private fun BasketRow(item: BasketItem, enabled: Boolean, onRemove: () -> Unit) 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val estimate = remember(item.name, item.size) { SavingsEstimator.estimate(item.name, item.size) }
+            if (estimate != null) {
+                Text(
+                    "Est. save ${ByteFormat.format(estimate.estimatedSavedBytes)} · ${estimate.method.label}",
+                    style = typography.bodySmall,
+                    color = scheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Spacer(Modifier.width(8.dp))
         Text(ByteFormat.format(item.alloc), style = MonoStyle, color = scheme.onSurface, textAlign = TextAlign.End, maxLines = 1)

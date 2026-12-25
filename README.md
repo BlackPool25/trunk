@@ -17,7 +17,7 @@
 No account. No network permission. No root. No ads. Just your storage, accounted for.
 
 > [!NOTE]
-> **Status: v0.2 — scan core, Home, Explore, Basket, Trash and History.** Tap any category or folder for an explanation and its contents, collect files in an app-wide basket from anywhere, and move them to a restorable Trash with Undo. The Clean tab (duplicates, compression, archives, WhatsApp cleanup) is still planned — see the [roadmap](docs/roadmap.md). Device benchmarks are recorded only from physical-phone runs.
+> **Status: v0.3 — scan core, Home, Explore, Basket, Trash, History, thumbnails, preview, sorting and savings estimates.** Tap any category or folder for an explanation and its contents, preview images and videos, sort lists, collect files from anywhere in an app-wide basket, see estimated savings, and move items to a restorable Trash with Undo. The Clean tab and the actual compression/archive tools are still planned — see the [roadmap](docs/roadmap.md). Device benchmarks are recorded only from physical-phone runs.
 
 ---
 
@@ -35,14 +35,16 @@ Trunk takes the opposite approach:
 
 ## Features
 
-| Area | Available now (v0.2) | Planned |
+| Area | Available now (v0.3) | Planned |
 |---|---|---|
 | Scanning | Parallel metadata-only walk (3–8 workers), exclusions, symlink skipping, read-error safety, cancellation, persistent Room index, incremental rescan | — |
 | Classification | Images, videos, audio, documents, APKs, archives, other; `YYYYMM` age buckets; WhatsApp regular / Business / legacy folders, `Sent`, `.Statuses`, `.Thumbnails`, protected backups | More MIME sniffing and screenshot detection |
 | Home | Free-space hero, fixed segmented storage bar, category breakdown, biggest folders, Everything-else accounting, scan progress, index stats | Reclaimable suggestions |
-| Category & folder detail | Tap any category or folder: explanation, total size, share, count, largest file, date range, subfolders, largest-first paged files, folder → Trash | Saved filters, protected folders |
+| Category & folder detail | Tap any category or folder: explanation, total size, share, count, largest file, date range, subfolders, paged files, thumbnails/preview, folder → Trash | Saved filters, protected folders |
+| Preview & sorting | Image thumbnails, video frame posters with play badge, preview dialog (large preview, path, sizes, dates, dimensions/duration, estimate, basket toggle), sort by size/date/name | — |
 | Explore | Search by name/path, category filter chips, largest-first paged file list | Rounded squarified treemap, breadcrumb zoom |
-| Basket | App-wide selection across categories, folders and search; review, remove, clear; confirmed batch Move to Trash; Undo | — |
+| Basket | App-wide selection across categories, folders and search; review, remove, clear; per-item and total savings estimates; confirmed batch Move to Trash; Undo | — |
+| Settings | Default output folder for archives and compressed files (stored locally) | Retention, recent guard, sound pack, wallpaper colors |
 | Trash & History | Restorable Trash for files and folders, 30-day expiry, restore / purge / empty, reclaimed ledger, recent scans | Verified-originals purge, activity log |
 | Clean | — | Duplicates, similar/burst photos with compare view, old WhatsApp media, hidden `.thumbnails` cleanup, large files/APKs/empty folders, orphan suggestions |
 | Compress | — | Photos → WebP (EXIF preserved), WAV → FLAC (lossless, verified), video presets (HEVC/H.264, fit-under-size), period ZIP archives + extract |
@@ -53,7 +55,7 @@ Trunk takes the opposite approach:
 
 ### Download the APK
 
-Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v0.2.0: [`trunk-0.2.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v0.2.0/trunk-0.2.0.apk) (3.2 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
+Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v0.3.0: [`trunk-0.3.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v0.3.0/trunk-0.3.0.apk) (3.3 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
 
 ### Build from source
 
@@ -181,18 +183,19 @@ DESIGN.md       design system source of truth
 | [Testing](docs/testing.md) | Unit and instrumented test suites, device QA checklist, known gaps |
 | [Benchmarks](docs/benchmarks.md) | Device measurement template and capture commands |
 | [Licenses](docs/licenses.md) | GPL-3.0, bundled OFL fonts, Apache-2.0 components |
-| [Releases](docs/releases/v0.2.0.md) | Release notes for v0.2.0 |
+| [Releases](docs/releases/v0.3.0.md) | Release notes for v0.3.0 |
 
 ## Roadmap at a glance
 
 | Release | Focus |
 |---|---|
 | **v0.1** | Scan core, Room index, Home dashboard, permission flow, design system |
-| **v0.2** (now) | Explore browse/search, category & folder details, app-wide Basket, Trash + Undo, History ledger, fixed storage bar |
-| **v0.3** | Clean insights: duplicates, similar photos, WhatsApp screen, hidden caches, suggestions, Explore treemap |
-| **v0.4** | Photo → WebP, WAV → FLAC, period ZIP archives + extract, persistent job service |
-| **v0.5** | Video presets: Balanced, Save space, Fit under size |
-| **v0.6** | Apps & caches, protected folders, settings, hardening, device QA, release signing |
+| **v0.2** | Explore browse/search, category & folder details, app-wide Basket, Trash + Undo, History ledger, fixed storage bar |
+| **v0.3** (now) | Thumbnails, video frame posters, file preview, sorting, savings estimates in Basket/Preview, default output folder setting |
+| **v0.4** | Clean insights: duplicates, similar photos, WhatsApp screen, hidden caches, suggestions, Explore treemap |
+| **v0.5** | Photo → WebP, WAV → FLAC, period ZIP archives + extract, persistent job service |
+| **v0.6** | Video presets: Balanced, Save space, Fit under size |
+| **v0.7** | Apps & caches, protected folders, more settings, hardening, device QA, release signing |
 
 Details and acceptance notes: [`docs/roadmap.md`](docs/roadmap.md).
 

@@ -2,6 +2,7 @@ package dev.shreyas.storageauditor.ui.dashboard
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 fun DashboardRoute(
     onCategoryClick: (dev.shreyas.storageauditor.model.Category) -> Unit = {},
     onFolderClick: (String) -> Unit = {},
+    onSettingsClick: () -> Unit = {},
     viewModel: DashboardViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -40,6 +44,7 @@ fun DashboardRoute(
         onCancelScan = viewModel::cancelScan,
         onCategoryClick = onCategoryClick,
         onFolderClick = onFolderClick,
+        onSettingsClick = onSettingsClick,
     )
 }
 
@@ -50,6 +55,7 @@ fun DashboardScreen(
     onCancelScan: () -> Unit,
     onCategoryClick: (dev.shreyas.storageauditor.model.Category) -> Unit = {},
     onFolderClick: (String) -> Unit = {},
+    onSettingsClick: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -59,8 +65,19 @@ fun DashboardScreen(
     ) {
         item(key = "header") {
             Column {
-                Text("Trunk", style = typography.headlineMedium, color = scheme.onBackground)
-                Text("Storage, accounted for.", style = typography.bodyMedium, color = scheme.onSurfaceVariant)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Trunk", style = typography.headlineMedium, color = scheme.onBackground)
+                        Text("Storage, accounted for.", style = typography.bodyMedium, color = scheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(dev.shreyas.storageauditor.R.drawable.ic_settings),
+                            contentDescription = "Settings",
+                            tint = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(16.dp))
             }
         }
