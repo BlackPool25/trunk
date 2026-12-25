@@ -1,44 +1,37 @@
 package dev.shreyas.storageauditor.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 val TrunkShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(20.dp),
     large = RoundedCornerShape(28.dp),
     extraLarge = RoundedCornerShape(36.dp),
 )
 
+/**
+ * Trunk's fixed "Parchment & Ember" identity. No wallpaper-derived (Material You) colors:
+ * the keepsake palette is curated and the category tones always stay legible together.
+ */
 @Composable
 fun StorageAuditorTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColors: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
-    val baseScheme = if (darkTheme) GroveDarkColorScheme else GroveLightColorScheme
-    // "Use wallpaper colors" (opt-in): Material You roles, while category tones stay fixed.
-    val scheme = if (dynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        baseScheme
-    }
+    val scheme = if (darkTheme) GroveDarkColorScheme else GroveLightColorScheme
     val tones = if (darkTheme) GroveDarkTones else GroveLightTones
     CompositionLocalProvider(
         LocalGroveTones provides tones,
         LocalGroveOutlineStrong provides if (darkTheme) GroveDark.outlineStrong else GroveLight.outlineStrong,
+        LocalGroveAccent provides if (darkTheme) GroveDark.primary else GroveLight.secondary,
     ) {
         MaterialExpressiveTheme(
             colorScheme = scheme,

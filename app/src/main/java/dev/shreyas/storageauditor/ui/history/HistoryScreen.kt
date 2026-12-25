@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.shreyas.storageauditor.R
@@ -55,6 +56,8 @@ import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.format.TimeFormat
 import dev.shreyas.storageauditor.ui.jobs.jobTypeTitle
+import dev.shreyas.storageauditor.ui.theme.GroveSectionTitle
+import dev.shreyas.storageauditor.ui.theme.LocalGroveAccent
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -249,7 +252,11 @@ private fun SummaryCard(state: HistoryUiState, onAskEmptyTrash: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(22.dp)) {
-            Text("RECLAIMED", style = typography.labelSmall, color = scheme.onSurfaceVariant)
+            Text(
+                "RECLAIMED",
+                style = typography.labelSmall.copy(letterSpacing = 0.12.em, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                color = LocalGroveAccent.current,
+            )
             Spacer(Modifier.height(4.dp))
             Text(ByteFormat.format(state.freed), style = typography.headlineMedium, color = scheme.primary)
             Spacer(Modifier.height(4.dp))
@@ -288,10 +295,9 @@ private fun SummaryCard(state: HistoryUiState, onAskEmptyTrash: () -> Unit) {
 
 @Composable
 private fun SectionHeading(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onBackground,
+    GroveSectionTitle(
+        text = text,
+        accent = MaterialTheme.colorScheme.tertiary,
         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
     )
 }

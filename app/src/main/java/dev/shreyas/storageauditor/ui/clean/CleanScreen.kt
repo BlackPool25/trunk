@@ -54,6 +54,8 @@ import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.format.TimeFormat
 import dev.shreyas.storageauditor.ui.theme.CategoryTone
+import dev.shreyas.storageauditor.ui.theme.GroveSectionTitle
+import dev.shreyas.storageauditor.ui.theme.LocalGroveAccent
 import dev.shreyas.storageauditor.ui.theme.rememberAnimatedFractions
 import dev.shreyas.storageauditor.ui.theme.LocalGroveTones
 
@@ -276,10 +278,9 @@ fun CleanScreen(
 
 @Composable
 private fun SectionHeading(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onBackground,
+    GroveSectionTitle(
+        text = text,
+        accent = LocalGroveAccent.current,
         modifier = Modifier.padding(top = 22.dp, bottom = 8.dp),
     )
 }

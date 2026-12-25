@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.shreyas.storageauditor.R
 import dev.shreyas.storageauditor.permissions.AllFilesAccess
+import dev.shreyas.storageauditor.ui.theme.groveBackground
 
 @Composable
 fun OnboardingScreen(onGranted: () -> Unit) {
@@ -70,7 +71,7 @@ fun OnboardingScreen(onGranted: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .groveBackground()
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .navigationBarsPadding()

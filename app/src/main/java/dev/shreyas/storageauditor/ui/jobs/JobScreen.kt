@@ -102,7 +102,6 @@ fun JobScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(scheme.background)
             .statusBarsPadding(),
     ) {
         ScreenHeader(title = title, onBack = onDone)

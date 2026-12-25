@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -48,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -87,31 +89,37 @@ fun BasketSummaryBar(
     Surface(
         modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).clickable(onClick = onReview),
         shape = RoundedCornerShape(28.dp),
-        color = scheme.primaryContainer,
-        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.35f)),
+        color = scheme.surface,
+        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.55f)),
+        shadowElevation = 8.dp,
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = scheme.onPrimaryContainer,
-                    modifier = Modifier.size(18.dp),
-                )
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(scheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = scheme.onPrimary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         "$count in basket",
                         style = typography.titleMedium,
-                        color = scheme.onPrimaryContainer,
+                        color = scheme.onSurface,
                     )
                     Text(
                         "${ByteFormat.format(bytes)} · tap to review",
                         style = typography.bodySmall,
-                        color = scheme.onPrimaryContainer.copy(alpha = 0.85f),
+                        color = scheme.onSurfaceVariant,
                     )
                 }
                 Button(
@@ -207,7 +215,7 @@ fun BasketScreen(
 
     val totalBytes = state.items.sumOf { it.alloc }
     Scaffold(
-        containerColor = scheme.background,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {

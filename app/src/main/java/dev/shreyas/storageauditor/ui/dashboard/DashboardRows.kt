@@ -45,16 +45,18 @@ fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long, onClick: () -> Unit) 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.66f))
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(tone.container),
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(tone.container),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(categoryIcon(slice.category)), contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(22.dp))
+            Icon(painterResource(categoryIcon(slice.category)), contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -67,11 +69,11 @@ fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long, onClick: () -> Unit) 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(scheme.surfaceVariant)) {
+            Spacer(Modifier.height(7.dp))
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(scheme.surfaceVariant.copy(alpha = 0.85f))) {
                 Box(
                     Modifier.fillMaxWidth(animatedFraction).fillMaxHeight()
-                        .clip(RoundedCornerShape(2.dp)).background(tone.fill),
+                        .clip(RoundedCornerShape(3.dp)).background(tone.fill),
                 )
             }
         }
@@ -100,16 +102,18 @@ fun FolderRow(item: FolderItem, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(scheme.surface.copy(alpha = 0.66f))
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(scheme.secondaryContainer),
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(scheme.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_folder), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+            Icon(painterResource(R.drawable.ic_folder), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

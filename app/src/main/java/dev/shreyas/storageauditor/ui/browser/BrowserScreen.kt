@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -44,8 +46,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -83,6 +84,8 @@ import dev.shreyas.storageauditor.ui.clean.TrunkInfoSheet
 import dev.shreyas.storageauditor.ui.dashboard.categoryLabel
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
+import dev.shreyas.storageauditor.ui.theme.GroveSectionTitle
+import dev.shreyas.storageauditor.ui.theme.LocalGroveAccent
 import dev.shreyas.storageauditor.ui.theme.LocalGroveOutlineStrong
 import dev.shreyas.storageauditor.ui.treemap.ExploreMapPane
 import java.text.SimpleDateFormat
@@ -208,7 +211,7 @@ fun BrowserScreen(
     }
 
     Scaffold(
-        containerColor = scheme.background,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
@@ -293,38 +296,10 @@ fun BrowserScreen(
                             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            OutlinedTextField(
+                            GroveSearchField(
                                 value = state.query,
                                 onValueChange = onQueryChange,
                                 modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = RoundedCornerShape(24.dp),
-                                placeholder = { Text("Search files or folders", style = typography.bodyMedium) },
-                                leadingIcon = {
-                                    Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = scheme.onSurfaceVariant)
-                                },
-                                trailingIcon = if (state.query.isNotEmpty()) {
-                                    {
-                                        IconButton(onClick = { onQueryChange("") }) {
-                                            Icon(
-                                                painterResource(R.drawable.ic_close),
-                                                contentDescription = "Clear search",
-                                                tint = scheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    null
-                                },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = scheme.primary,
-                                    unfocusedBorderColor = LocalGroveOutlineStrong.current,
-                                    focusedContainerColor = scheme.surface,
-                                    unfocusedContainerColor = scheme.surface,
-                                    cursorColor = scheme.primary,
-                                    focusedTextColor = scheme.onSurface,
-                                    unfocusedTextColor = scheme.onSurface,
-                                ),
                             )
                             Spacer(Modifier.width(2.dp))
                             // Filter + sort live in one bottom sheet; the badge shows how many options are active.
@@ -405,7 +380,13 @@ fun BrowserScreen(
                             }
                         }
                         if (state.folders.isNotEmpty()) {
-                            item(key = "folders_title") { SectionHeading("Folders") }
+                            item(key = "folders_title") {
+                                GroveSectionTitle(
+                                    text = "Folders",
+                                    accent = LocalGroveAccent.current,
+                                    modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+                                )
+                            }
                             items(state.folders, key = { "folder_${it.id}" }) { folder ->
                                 FolderBrowserRow(folder = folder, onClick = { onOpenFolder(folder.path) })
                             }
@@ -416,10 +397,9 @@ fun BrowserScreen(
                                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(
-                                        if (state.folders.isNotEmpty()) "Files in this folder" else "Files",
-                                        style = typography.titleLarge,
-                                        color = scheme.onBackground,
+                                    GroveSectionTitle(
+                                        text = if (state.folders.isNotEmpty()) "Files in this folder" else "Files",
+                                        accent = scheme.tertiary,
                                         modifier = Modifier.weight(1f),
                                     )
                                     if (!showSearch) {
@@ -441,6 +421,7 @@ fun BrowserScreen(
                                     selected = file.id in basketIds,
                                     onToggle = { onToggleBasket(file) },
                                     onPreview = { previewFile = file },
+                                    isProtected = file.id in state.protectedIds,
                                 )
                             }
                             if (state.loadingMore) {
@@ -491,10 +472,16 @@ fun BrowserScreen(
     val preview = previewFile
     if (preview != null) {
         val inBasket = preview.id in basketIds
+        val locked = preview.id in state.protectedIds
         PreviewDialog(
             file = preview,
-            actionLabel = if (inBasket) "Remove from basket" else "Add to basket",
-            actionEmphasized = !inBasket,
+            actionLabel = when {
+                locked -> "Protected backup"
+                inBasket -> "Remove from basket"
+                else -> "Add to basket"
+            },
+            actionEmphasized = !inBasket && !locked,
+            actionEnabled = !locked,
             onAction = { onToggleBasket(preview) },
             onDismiss = { previewFile = null },
         )
@@ -589,8 +576,8 @@ private fun ViewToggleCompact(mode: BrowserViewMode, onMode: (BrowserViewMode) -
     val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = scheme.surfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
+        color = scheme.surface.copy(alpha = 0.85f),
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.6f)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(2.dp)) {
             ViewToggleItem(
@@ -613,12 +600,12 @@ private fun ViewToggleCompact(mode: BrowserViewMode, onMode: (BrowserViewMode) -
 private fun ViewToggleItem(selected: Boolean, icon: Int, label: String, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val background by animateColorAsState(
-        targetValue = if (selected) scheme.primaryContainer else Color.Transparent,
+        targetValue = if (selected) scheme.primary else Color.Transparent,
         animationSpec = tween(180),
         label = "viewToggleBg",
     )
     val tint by animateColorAsState(
-        targetValue = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        targetValue = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
         animationSpec = tween(180),
         label = "viewToggleTint",
     )
@@ -718,6 +705,60 @@ private fun BrowserFilterSheet(
                         style = typography.labelLarge,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Compact filled search bar with a soft border — lighter than a full outlined field. */
+@Composable
+private fun GroveSearchField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val shape = RoundedCornerShape(26.dp)
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(scheme.surface.copy(alpha = 0.9f))
+            .border(1.dp, scheme.outline.copy(alpha = 0.75f), shape)
+            .padding(start = 14.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_search),
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) {
+                Text(
+                    "Search files or folders",
+                    style = typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = typography.bodyMedium.copy(color = scheme.onSurface),
+                cursorBrush = SolidColor(scheme.primary),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (value.isNotEmpty()) {
+            IconButton(onClick = { onValueChange("") }, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_close),
+                    contentDescription = "Clear search",
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
     }

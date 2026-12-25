@@ -1,8 +1,8 @@
 # Roadmap
 
-Trunk 1.2 ships the complete planned toolkit, smarter photo cleanup and content-first screens. Everything listed under **Available now** is implemented in `v1.2.0`; the sections after it are honest limits and ideas that are *not* built.
+Trunk 1.3 ships the complete planned toolkit, smarter photo cleanup, content-first screens and a full visual identity. Everything listed under **Available now** is implemented in `v1.3.0`; the sections after it are honest limits and ideas that are *not* built.
 
-## Available now — v1.2.0
+## Available now — v1.3.0
 
 ### Find and understand
 - **Scanning:** metadata-only parallel walk (`Os.lstat` once per entry), read-error safety, symlink skipping, exclusions for system-reserved folders and the app's own directory; cancellable scans; persistent Room/SQLite index with per-directory reconciliation and bottom-up folder rollups.
@@ -36,8 +36,8 @@ Trunk 1.2 ships the complete planned toolkit, smarter photo cleanup and content-
 
 ### Safety, settings and feel
 - **Trash & History:** `Android/media/<package>/.trash/` with JSONL sidecar; restore, purge, empty; configurable retention 7 / 14 / 30 / 60 days; auto-purge toggle; reclaimed ledger; Archives, recent jobs and recent scans sections.
-- **Settings:** default output folder, retention, auto-purge, recent-file guard (Off / 3 / 7 / 14 days), protected folders list, theme System / Light / Dark, wallpaper colors (Android 12+), sound effects.
-- **Design:** Calm Grove light + dark, Material 3 Expressive, bundled Bricolage Grotesque / Instrument Sans / Geist Mono, finished logo in-app and as adaptive icon, 4-tab floating pill nav, screen crossfades, animated bars/progress/checkboxes/tabs, synthesized sound pack, logo in Home, onboarding and Settings.
+- **Settings:** default output folder, retention, auto-purge, recent-file guard (Off / 3 / 7 / 14 days), protected folders list, theme System / Light / Dark (fixed palette; no Material You), sound effects.
+- **Design — Parchment & Ember (v1.3):** warm parchment + pine + marigold + coral in light, ember charcoal + honey + mint + coral in dark; fanned keepsake-card hero; painted canvas with soft amber/mint washes; Bricolage editorial headings with colored margin ticks; paper-strip rows with animated selection borders; ticket basket dock; docked nav with filled primary pill; real file icons (Android robot for APKs, document icon for Other, extension badges for APK/ZIP/DB…); protected backups marked **Backup · protected** with a shield and no checkbox (never selectable, excluded from Select all, Large files, duplicates and zero-byte suggestions); Material You / wallpaper colors removed. Material 3 Expressive, bundled Bricolage Grotesque / Instrument Sans / Geist Mono, finished logo in-app and as adaptive icon, 4-tab floating pill nav, screen crossfades, animated bars/progress/checkboxes/tabs, synthesized sound pack, logo in Home, onboarding and Settings.
 - **Compact, content-first screens:** title row with ⓘ details/actions sheet; Explore keeps one search row plus a filter & sort icon (badge + removable active chips + “Show N files” sheet); category/folder sort is a heading dropdown and folder actions live in the ⓘ sheet; review screens and tools move explanations to ⓘ sheets, use one-line destination strips, a Preset row for video, a Group-by + Compressible-only row for period archives, and a WhatsApp breakdown sheet (backups remain a thin protected line); bulk Select all shown / Deselect shown lives in the contextual basket bar once files are selected; Map mode hides filter chrome.
 
 ## Known limits (not built)

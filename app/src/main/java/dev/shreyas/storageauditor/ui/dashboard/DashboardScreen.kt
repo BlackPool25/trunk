@@ -41,7 +41,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.shreyas.storageauditor.R
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
-import dev.shreyas.storageauditor.ui.theme.LocalGroveTones
 import dev.shreyas.storageauditor.ui.theme.enterFade
 
 @Composable
@@ -157,12 +156,10 @@ fun DashboardScreen(
 private fun CleanupShortcutCard(state: DashboardUiState, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    val tones = LocalGroveTones.current
-    val tone = tones.whatsapp
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = scheme.surface,
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
+        color = scheme.surface.copy(alpha = 0.9f),
+        border = BorderStroke(1.dp, scheme.tertiary.copy(alpha = 0.45f)),
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable(onClick = onClick),
     ) {
         Row(
@@ -170,10 +167,10 @@ private fun CleanupShortcutCard(state: DashboardUiState, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(tone.container),
+                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(scheme.tertiaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_clean), contentDescription = null, tint = tone.onContainer, modifier = Modifier.size(22.dp))
+                Icon(painterResource(R.drawable.ic_clean), contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

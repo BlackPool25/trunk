@@ -240,7 +240,7 @@ Format and tool decisions:
 
 Full details live in [`/DESIGN.md`](../DESIGN.md).
 
-- **Direction:** Calm Grove — sage paper, deep pine, clay reclaim accent, tonal surfaces and hairline outlines; no gradients, no glass, no drop shadows on content.
+- **Direction:** Parchment & Ember (v1.3) — warm parchment, pine, marigold and coral in light; ember charcoal, honey, mint and coral in dark; painted gradient canvas with soft color washes; fanned keepsake cards behind the hero; paper-strip rows; editorial Bricolage headings with colored ticks; fixed palette (no Material You).
 - **Logo:** stacked keepsake cards (mint and clay behind a sage-cream card with a negative-space T, mint folded corner, clay bookmark legacy) on a deep pine tile with flat pine offset shadows; raster master at `docs/assets/icon.png` (`1024×1024`), README banner at `docs/assets/banner.png`.
 - **Palette:** light background `#F3F6F0`, surface `#FCFEFB`, ink `#14201A`, primary `#1D6B4C`, reclaim accent `#B4501F`; dark background `#0F1512`, surface `#16201A`, ink `#E8F0E8`, primary `#8BD8B1`, accent `#FFB18F`. Eight category tones (Images, Videos, Audio, Documents, WhatsApp, Apps/APKs, Archives, Other) with containers and on-container inks.
 - **Type:** Bricolage Grotesque for display, Instrument Sans for UI/body, Geist Mono for numbers, sizes and paths; hero figure 46 sp mono, screen titles 28 sp display, body 15–16 sp, captions 13 sp, labels 12–15 sp.

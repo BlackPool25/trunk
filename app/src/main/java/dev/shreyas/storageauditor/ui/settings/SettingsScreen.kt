@@ -1,6 +1,5 @@
 package dev.shreyas.storageauditor.ui.settings
 
-import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -49,6 +48,8 @@ import dev.shreyas.storageauditor.core.SafePaths
 import dev.shreyas.storageauditor.core.StorageRoots
 import dev.shreyas.storageauditor.data.AppPreferences
 import dev.shreyas.storageauditor.ui.clean.ScreenHeader
+import dev.shreyas.storageauditor.ui.theme.GroveSectionTitle
+import dev.shreyas.storageauditor.ui.theme.LocalGroveAccent
 import dev.shreyas.storageauditor.ui.sound.Sfx
 import dev.shreyas.storageauditor.ui.sound.SoundFx
 
@@ -66,7 +67,6 @@ fun SettingsRoute(onBack: () -> Unit) {
         autoPurge = remember(changes) { prefs.autoPurgeExpired },
         recentGuardDays = remember(changes) { prefs.recentGuardDays },
         themeMode = remember(changes) { prefs.themeMode },
-        dynamicColors = remember(changes) { prefs.useDynamicColors },
         soundFeedback = remember(changes) { prefs.soundFeedback },
         protectedFolders = remember(changes) { prefs.protectedFolders.sorted() },
         versionName = version,
@@ -76,7 +76,6 @@ fun SettingsRoute(onBack: () -> Unit) {
         onAutoPurge = { prefs.autoPurgeExpired = it },
         onRecentGuard = { prefs.recentGuardDays = it },
         onThemeMode = { prefs.themeMode = it },
-        onDynamicColors = { prefs.useDynamicColors = it },
         onSound = { enabled ->
             prefs.soundFeedback = enabled
             if (enabled) SoundFx.play(context, Sfx.CONFIRM)
@@ -92,7 +91,6 @@ fun SettingsScreen(
     autoPurge: Boolean,
     recentGuardDays: Int,
     themeMode: Int,
-    dynamicColors: Boolean,
     soundFeedback: Boolean,
     protectedFolders: List<String>,
     versionName: String,
@@ -102,7 +100,6 @@ fun SettingsScreen(
     onAutoPurge: (Boolean) -> Unit,
     onRecentGuard: (Int) -> Unit,
     onThemeMode: (Int) -> Unit,
-    onDynamicColors: (Boolean) -> Unit,
     onSound: (Boolean) -> Unit,
     onUnprotect: (String) -> Unit,
 ) {
@@ -110,7 +107,7 @@ fun SettingsScreen(
     val typography = MaterialTheme.typography
     val root = remember { SafePaths.normalize(StorageRoots.primaryRoot()) }
 
-    Column(Modifier.fillMaxSize().background(scheme.background)) {
+    Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding()) {
             ScreenHeader(title = "Settings", onBack = onBack)
         }
@@ -221,24 +218,11 @@ fun SettingsScreen(
             }
             item(key = "appearance_title") { SettingsSection("Appearance & feedback") }
             item(key = "theme") {
-                SettingsCard(title = "Theme", caption = "Calm Grove keeps its palette in light and dark. Wallpaper colors stay optional.") {
+                SettingsCard(title = "Theme", caption = "Trunk’s keepsake palette: warm parchment and pine in light, ember charcoal and honey in dark. It never changes with your wallpaper.") {
                     ChoiceChips(
                         options = listOf(0 to "System", 1 to "Light", 2 to "Dark"),
                         selected = themeMode,
                         onSelect = onThemeMode,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    SwitchRow(
-                        title = "Use wallpaper colors",
-                        caption = if (supportsDynamic) {
-                            "Takes colors from your wallpaper on Android 12+. Category colors stay the same."
-                        } else {
-                            "Needs Android 12 or newer."
-                        },
-                        checked = dynamicColors && supportsDynamic,
-                        enabled = supportsDynamic,
-                        onCheckedChange = onDynamicColors,
                     )
                 }
             }
@@ -287,10 +271,9 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsSection(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onBackground,
+    GroveSectionTitle(
+        text = title,
+        accent = LocalGroveAccent.current,
         modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
     )
 }

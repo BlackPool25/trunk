@@ -6,6 +6,7 @@ import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,9 +43,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import dev.shreyas.storageauditor.R
 import dev.shreyas.storageauditor.core.SafePaths
@@ -149,6 +152,7 @@ fun FileThumbnail(file: BrowserFile, sizeDp: Dp = 40.dp, onClick: (() -> Unit)? 
         .size(sizeDp)
         .clip(shape)
         .background(tone.container)
+        .border(1.dp, tone.fill.copy(alpha = 0.35f), shape)
         .then(
             if (onClick != null) {
                 Modifier.clickable(onClickLabel = "Preview ${file.name}", onClick = onClick)
@@ -165,12 +169,29 @@ fun FileThumbnail(file: BrowserFile, sizeDp: Dp = 40.dp, onClick: (() -> Unit)? 
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            Icon(
-                painter = painterResource(categoryIcon(file.category)),
-                contentDescription = null,
-                tint = tone.onContainer,
-                modifier = Modifier.size(sizeDp * 0.5f),
-            )
+            val rawExt = remember(file.name) { file.name.substringAfterLast('.', "") }
+            val badge = rawExt.uppercase()
+            val showBadge = (file.category == Category.APK || file.category == Category.ARCHIVE || file.category == Category.OTHER) &&
+                rawExt.length in 1..4 && badge.all { it.isLetterOrDigit() }
+            if (showBadge) {
+                // File-type badge ("APK", "ZIP", "DB") reads faster than a generic glyph.
+                Text(
+                    text = badge,
+                    style = MonoStyle.copy(
+                        fontSize = if (badge.length <= 3) (sizeDp.value * 0.27f).coerceIn(8.5f, 12f).sp else (sizeDp.value * 0.22f).coerceIn(7.5f, 10f).sp,
+                        fontWeight = FontWeight.W600,
+                    ),
+                    color = tone.onContainer,
+                    maxLines = 1,
+                )
+            } else {
+                Icon(
+                    painter = painterResource(categoryIcon(file.category)),
+                    contentDescription = null,
+                    tint = tone.onContainer,
+                    modifier = Modifier.size(sizeDp * 0.5f),
+                )
+            }
         }
         if (file.category == Category.VIDEO) {
             Box(

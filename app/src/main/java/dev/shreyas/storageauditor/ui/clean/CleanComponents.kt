@@ -390,13 +390,26 @@ fun PickFileRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
+    val shape = RoundedCornerShape(18.dp)
+    val background by animateColorAsState(
+        targetValue = if (selected) scheme.primaryContainer.copy(alpha = 0.8f) else scheme.surface.copy(alpha = 0.78f),
+        animationSpec = tween(180),
+        label = "pickBackground",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) scheme.primary.copy(alpha = 0.6f) else scheme.outline.copy(alpha = 0.45f),
+        animationSpec = tween(180),
+        label = "pickBorder",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) scheme.primaryContainer.copy(alpha = 0.55f) else Color.Transparent)
+            .padding(vertical = 3.dp)
+            .clip(shape)
+            .background(background)
+            .border(1.dp, borderColor, shape)
             .clickable(enabled = enabled, onClickLabel = "Preview ${file.name}", onClick = onPreview)
-            .padding(start = 4.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 8.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FileThumbnail(file = file, sizeDp = 44.dp)

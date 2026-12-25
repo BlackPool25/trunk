@@ -46,13 +46,6 @@ class AppPreferences(context: Context) {
             bump()
         }
 
-    var useDynamicColors: Boolean
-        get() = prefs.getBoolean(KEY_DYNAMIC_COLORS, false)
-        set(value) {
-            prefs.edit().putBoolean(KEY_DYNAMIC_COLORS, value).apply()
-            bump()
-        }
-
     var soundFeedback: Boolean
         get() = prefs.getBoolean(KEY_SOUND, true)
         set(value) {
@@ -107,7 +100,6 @@ class AppPreferences(context: Context) {
         const val KEY_AUTO_PURGE = "auto_purge"
         const val KEY_RECENT_GUARD_DAYS = "recent_guard_days"
         const val KEY_THEME_MODE = "theme_mode"
-        const val KEY_DYNAMIC_COLORS = "dynamic_colors"
         const val KEY_SOUND = "sound_feedback"
         const val KEY_ANALYSIS_AT = "analysis_at"
         const val KEY_ANALYSIS_VERSION = "analysis_version"

@@ -115,7 +115,7 @@ fun DuplicatesScreen(
     }
 
     Scaffold(
-        containerColor = scheme.background,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {

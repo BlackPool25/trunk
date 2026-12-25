@@ -41,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +56,7 @@ import dev.shreyas.storageauditor.ui.dashboard.categoryLabel
 import dev.shreyas.storageauditor.ui.dashboard.toneFor
 import dev.shreyas.storageauditor.ui.clean.TrunkCheckbox
 import dev.shreyas.storageauditor.ui.format.ByteFormat
+import dev.shreyas.storageauditor.ui.theme.LocalGroveAccent
 import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.theme.LocalGroveOutlineStrong
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
@@ -75,12 +78,16 @@ fun SectionHeading(text: String) {
 fun FolderBrowserRow(folder: BrowserFolder, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
+    val folderShape = RoundedCornerShape(18.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .padding(vertical = 3.dp)
+            .clip(folderShape)
+            .background(scheme.surface.copy(alpha = 0.78f))
+            .border(1.dp, scheme.outline.copy(alpha = 0.45f), folderShape)
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -115,7 +122,13 @@ fun FolderBrowserRow(folder: BrowserFolder, onClick: () -> Unit) {
 }
 
 @Composable
-fun FileBrowserRow(file: BrowserFile, selected: Boolean, onToggle: () -> Unit, onPreview: () -> Unit) {
+fun FileBrowserRow(
+    file: BrowserFile,
+    selected: Boolean,
+    onToggle: () -> Unit,
+    onPreview: () -> Unit,
+    isProtected: Boolean = false,
+) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val root = remember { SafePaths.normalize(StorageRoots.primaryRoot()) }
@@ -128,18 +141,30 @@ fun FileBrowserRow(file: BrowserFile, selected: Boolean, onToggle: () -> Unit, o
             }
         }
     }
+    val shape = RoundedCornerShape(18.dp)
     val background by animateColorAsState(
-        targetValue = if (selected) scheme.secondaryContainer.copy(alpha = 0.6f) else Color.Transparent,
+        targetValue = if (selected) scheme.primaryContainer.copy(alpha = 0.8f) else scheme.surface.copy(alpha = 0.78f),
         animationSpec = tween(180),
-        label = "rowSelection",
+        label = "rowBackground",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            selected -> scheme.primary.copy(alpha = 0.6f)
+            isProtected -> LocalGroveAccent.current.copy(alpha = 0.6f)
+            else -> scheme.outline.copy(alpha = 0.45f)
+        },
+        animationSpec = tween(180),
+        label = "rowBorder",
     )
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .padding(vertical = 3.dp)
+            .clip(shape)
             .background(background)
+            .border(1.dp, borderColor, shape)
             .clickable(onClickLabel = "Preview ${file.name}", onClick = onPreview)
-            .padding(start = 6.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 8.dp, end = 0.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FileThumbnail(file = file, sizeDp = 44.dp)
@@ -147,15 +172,15 @@ fun FileBrowserRow(file: BrowserFile, selected: Boolean, onToggle: () -> Unit, o
         Column(Modifier.weight(1f)) {
             Text(
                 file.name,
-                style = typography.bodyLarge.copy(fontWeight = FontWeight.W500),
+                style = typography.bodyLarge.copy(fontWeight = FontWeight.W600),
                 color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                meta,
+                if (isProtected) "Backup · protected" else meta,
                 style = typography.bodySmall,
-                color = scheme.onSurfaceVariant,
+                color = if (isProtected) LocalGroveAccent.current else scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -168,11 +193,29 @@ fun FileBrowserRow(file: BrowserFile, selected: Boolean, onToggle: () -> Unit, o
             textAlign = TextAlign.End,
             maxLines = 1,
         )
-        TrunkCheckbox(
-            checked = selected,
-            onCheckedChange = { onToggle() },
-            contentDescription = if (selected) "Remove ${file.name} from basket" else "Add ${file.name} to basket",
-        )
+        if (isProtected) {
+            Row(
+                modifier = Modifier
+                    .padding(horizontal = 6.dp)
+                    .size(48.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = "Protected backup, can't be selected" },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_shield),
+                    contentDescription = null,
+                    tint = LocalGroveAccent.current,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        } else {
+            TrunkCheckbox(
+                checked = selected,
+                onCheckedChange = { onToggle() },
+                contentDescription = if (selected) "Remove ${file.name} from basket" else "Add ${file.name} to basket",
+            )
+        }
     }
 }
 

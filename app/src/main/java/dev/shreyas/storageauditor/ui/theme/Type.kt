@@ -51,13 +51,17 @@ val TrunkTypography = Typography(
         fontFamily = DisplayFamily, fontWeight = FontWeight.W600, fontSize = 34.sp,
         lineHeight = 40.sp, letterSpacing = (-0.01).em, lineHeightStyle = trim,
     ),
+    headlineLarge = TextStyle(
+        fontFamily = DisplayFamily, fontWeight = FontWeight.W700, fontSize = 36.sp,
+        lineHeight = 42.sp, letterSpacing = (-0.02).em, lineHeightStyle = trim,
+    ),
     headlineMedium = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.W600, fontSize = 28.sp,
-        lineHeight = 34.sp, letterSpacing = (-0.01).em, lineHeightStyle = trim,
+        fontFamily = DisplayFamily, fontWeight = FontWeight.W700, fontSize = 29.sp,
+        lineHeight = 34.sp, letterSpacing = (-0.02).em, lineHeightStyle = trim,
     ),
     titleLarge = TextStyle(
-        fontFamily = UiFamily, fontWeight = FontWeight.W600, fontSize = 20.sp,
-        lineHeight = 26.sp, lineHeightStyle = trim,
+        fontFamily = DisplayFamily, fontWeight = FontWeight.W600, fontSize = 21.sp,
+        lineHeight = 26.sp, letterSpacing = (-0.01).em, lineHeightStyle = trim,
     ),
     titleMedium = TextStyle(
         fontFamily = UiFamily, fontWeight = FontWeight.W600, fontSize = 17.sp,

@@ -81,7 +81,7 @@ private const val LEFTOVER_APK = "category = 'APK' AND mtime > 0 AND mtime < :cu
 private const val THUMBNAIL_CACHE =
     "(lower(path) LIKE '%.thumbnails/%' OR lower(name) LIKE 'thumbdata%' OR lower(name) = 'thumbs.db' " +
         "OR sub_source = 'THUMBNAILS') AND protected_kind = 'NONE'"
-private const val ZERO_BYTE = "size = 0 AND lower(name) != '.nomedia'"
+private const val ZERO_BYTE = "size = 0 AND lower(name) != '.nomedia' AND protected_kind = 'NONE'"
 
 /** Read-only queries that power the Clean hub, suggestion reviews, duplicates and WhatsApp screens. */
 @Dao
@@ -89,11 +89,11 @@ interface CleanDao {
     // ---- Duplicate candidates (content hashes are cached in the `hashes` table) ----
     @Query(
         "SELECT size, COUNT(*) AS file_count, SUM(alloc) AS total_alloc FROM files " +
-            "WHERE size > 0 GROUP BY size HAVING COUNT(*) > 1 ORDER BY total_alloc DESC, size DESC LIMIT :limit",
+            "WHERE size > 0 AND protected_kind = 'NONE' GROUP BY size HAVING COUNT(*) > 1 ORDER BY total_alloc DESC, size DESC LIMIT :limit",
     )
     suspend fun duplicateSizes(limit: Int): List<DupSizeBucket>
 
-    @Query("SELECT id, name, path, size, alloc, mtime, category FROM files WHERE size = :size ORDER BY path ASC")
+    @Query("SELECT id, name, path, size, alloc, mtime, category FROM files WHERE size = :size AND protected_kind = 'NONE' ORDER BY path ASC")
     suspend fun filesWithSize(size: Long): List<BrowseFileRow>
 
     @Query("SELECT * FROM hashes")
@@ -132,13 +132,13 @@ interface CleanDao {
     suspend fun allImages(): List<BrowseFileRow>
 
     // ---- Suggestion aggregates (fast SQL counts without loading rows) ----
-    @Query("SELECT COUNT(*) FROM files WHERE alloc >= :minBytes")
+    @Query("SELECT COUNT(*) FROM files WHERE alloc >= :minBytes AND protected_kind = 'NONE'")
     suspend fun largeFilesCount(minBytes: Long): Int
 
-    @Query("SELECT COALESCE(SUM(alloc), 0) FROM files WHERE alloc >= :minBytes")
+    @Query("SELECT COALESCE(SUM(alloc), 0) FROM files WHERE alloc >= :minBytes AND protected_kind = 'NONE'")
     suspend fun largeFilesBytes(minBytes: Long): Long
 
-    @Query("SELECT id, name, path, size, alloc, mtime, category FROM files WHERE alloc >= :minBytes ORDER BY alloc DESC, id ASC LIMIT :limit")
+    @Query("SELECT id, name, path, size, alloc, mtime, category FROM files WHERE alloc >= :minBytes AND protected_kind = 'NONE' ORDER BY alloc DESC, id ASC LIMIT :limit")
     suspend fun largeFiles(minBytes: Long, limit: Int): List<BrowseFileRow>
 
     @Query("SELECT COUNT(*) FROM files WHERE $OLD_WHATSAPP")

@@ -1,6 +1,7 @@
 package dev.shreyas.storageauditor.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -57,6 +59,8 @@ import dev.shreyas.storageauditor.ui.format.TimeFormat
 import dev.shreyas.storageauditor.ui.theme.CategoryTone
 import dev.shreyas.storageauditor.ui.theme.GroveTones
 import dev.shreyas.storageauditor.ui.theme.LocalGroveOutlineStrong
+import dev.shreyas.storageauditor.ui.theme.GroveSectionTitle
+import dev.shreyas.storageauditor.ui.theme.LocalGroveAccent
 import dev.shreyas.storageauditor.ui.theme.LocalGroveTones
 import dev.shreyas.storageauditor.ui.theme.rememberAnimatedFractions
 import kotlinx.coroutines.delay
@@ -98,17 +102,36 @@ fun toneFor(category: Category): CategoryTone = tonesFor(LocalGroveTones.current
 fun HeroCard(state: DashboardUiState, onScan: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
+    Box(modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
+        // Fanned keepsake cards peeking out behind the hero — Trunk's logo motif as layout.
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(start = 2.dp, end = 10.dp, top = 12.dp, bottom = 0.dp)
+                .graphicsLayer { rotationZ = -2.4f }
+                .clip(RoundedCornerShape(30.dp))
+                .background(scheme.secondaryContainer),
+        )
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(start = 10.dp, end = 2.dp, top = 10.dp, bottom = 2.dp)
+                .graphicsLayer { rotationZ = 1.9f }
+                .clip(RoundedCornerShape(30.dp))
+                .background(scheme.tertiaryContainer.copy(alpha = 0.92f)),
+        )
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = scheme.surface,
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-        modifier = modifier.fillMaxWidth(),
+        border = BorderStroke(1.5.dp, scheme.outline.copy(alpha = 0.6f)),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(24.dp)) {
             Text(
                 "FREE SPACE",
-                style = typography.labelSmall.copy(letterSpacing = 0.1.em),
-                color = scheme.onSurfaceVariant,
+                style = typography.labelSmall.copy(letterSpacing = 0.12.em, fontWeight = FontWeight.Bold),
+                color = LocalGroveAccent.current,
             )
             Spacer(Modifier.height(6.dp))
             Text(
@@ -183,6 +206,7 @@ fun HeroCard(state: DashboardUiState, onScan: () -> Unit, onCancel: () -> Unit, 
             Spacer(Modifier.height(12.dp))
             ScanStatusLine(state)
         }
+    }
     }
 }
 
@@ -264,20 +288,20 @@ fun StorageBar(state: DashboardUiState) {
         when (segment.kind) {
             BarSegmentKind.CATEGORY -> tonesFor(tones, segment.category ?: Category.OTHER).fill
             BarSegmentKind.EVERYTHING_ELSE -> scheme.onSurfaceVariant
-            BarSegmentKind.FREE -> scheme.secondaryContainer
+            BarSegmentKind.FREE -> scheme.surfaceContainerHighest
         }
     }
     val totalValue = segments.sumOf { it.value }.coerceAtLeast(1L)
     val targets = remember(segments) { segments.map { it.value.toFloat() / totalValue.toFloat() } }
     val fractions = rememberAnimatedFractions(targets, durationMs = 650)
     val trackColor = scheme.surfaceVariant.copy(alpha = 0.5f)
-    Canvas(modifier = Modifier.fillMaxWidth().height(18.dp)) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(20.dp)) {
         val radius = CornerRadius(size.height / 2f)
         if (segments.isEmpty()) {
             drawRoundRect(color = trackColor, cornerRadius = radius)
             return@Canvas
         }
-        val gap = 3.dp.toPx()
+        val gap = 4.dp.toPx()
         var x = 0f
         segments.forEachIndexed { index, _ ->
             val fraction = fractions.getOrElse(index) { 0f }.coerceIn(0f, 1f)
@@ -299,10 +323,9 @@ fun StorageBar(state: DashboardUiState) {
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = modifier.padding(top = 8.dp, bottom = 4.dp),
+    GroveSectionTitle(
+        text = text,
+        accent = MaterialTheme.colorScheme.tertiary,
+        modifier = modifier.padding(top = 14.dp, bottom = 6.dp),
     )
 }

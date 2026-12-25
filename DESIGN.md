@@ -2,7 +2,7 @@
 
 **Trunk** — *Storage, accounted for.*
 Android 11–16 · Jetpack Compose · Material 3 Expressive (`material3 1.5.0`, Compose BOM `2026.12.00`).
-Visual direction: **Calm Grove**.
+Visual direction: **Parchment & Ember** (v1.3) — Trunk's keepsake identity.
 
 ## 0. References and research
 
@@ -10,6 +10,7 @@ Visual direction: **Calm Grove**.
 - **Fonts (OFL 1.1, bundled):** Bricolage Grotesque, Instrument Sans, Geist Mono (`google/fonts`, licenses in `docs/licenses/fonts/`). No runtime font download because the app has no internet permission.
 - **Icons:** Material Symbols / Material Icons vector paths (Apache-2.0) exported as local drawables; no icon library dependency and no emoji as icons.
 - **Charts:** a custom Compose Canvas implementation is used for the storage bar and the squarified treemap (arriving with Explore); Vico 3.3.1 was evaluated and not needed.
+- **Distinctiveness (v1.3 research):** AI-slop UI comes from defaults — one hue everywhere, identical cards/radii, generic glyphs, no dominant color + sharp accent, no texture or depth. Trunk locks exact tokens, a warm dominant palette with sharp amber/coral accents, one signature motif (fanned keepsake cards), editorial Bricolage headings with colored ticks, paper-strip rows and a painted canvas; the palette is fixed (no Material You / wallpaper colors).
 - **Naming:** "Trunk" — keepsake trunk and tree trunk; five letters, verbable, fits the grove direction.
 
 ## 1. Atmosphere & Identity
@@ -28,54 +29,58 @@ A quiet, well-kept storage instrument: warm sage-paper surfaces, deep pine for a
 
 ## 2. Color
 
-### Semantic palette (Calm Grove)
+### Semantic palette (Parchment & Ember)
 
 | Role | Token | Light | Dark | Usage |
 |---|---|---|---|---|
-| Background | `--bg` | `#F3F6F0` | `#0F1512` | App canvas |
-| Surface | `--surface` | `#FCFEFB` | `#16201A` | Cards, sheets, nav bar |
-| Surface raised | `--surface-raised` | `#E6EDE3` | `#1E2B23` | Info cards, icon tiles, tracks |
-| Outline | `--outline` | `#C9D5C5` | `#3A4A40` | Hairline borders, dividers |
-| Outline strong | `--outline-strong` | `#75857B` | `#6B7C71` | Input/control boundaries (≥3:1) |
-| Ink | `--ink` | `#14201A` | `#E8F0E8` | Primary text |
-| Ink muted | `--ink-muted` | `#56655B` | `#A2B3A7` | Secondary text, captions |
-| Primary | `--primary` | `#1D6B4C` | `#8BD8B1` | Filled primary actions, active states |
-| On primary | `--on-primary` | `#FFFFFF` | `#003822` | Content on primary |
-| Primary container | `--primary-container` | `#C6E9D4` | `#1E4D36` | Selected nav pill, tonal fills |
-| On primary container | `--on-primary-container` | `#052F1C` | `#C6E9D4` | Content on primary container |
-| Secondary | `--secondary` | `#53685C` | `#B8CFC0` | Supporting tones |
-| Secondary container | `--secondary-container` | `#D7E7DB` | `#3A4D41` | Folder tiles, tonal chips |
-| On secondary container | `--on-secondary-container` | `#111F18` | `#D4E8DA` | Content on secondary container |
-| Tertiary / reclaim accent | `--accent` | `#B4501F` | `#FFB18F` | Clay: reclaimable, savings, highlights |
-| Tertiary container | `--accent-container` | `#FFDBCA` | `#5A2A12` | Reclaim chips and cards |
-| On tertiary container | `--on-accent-container` | `#3A1200` | `#FFDBCA` | Content on accent container |
+| Background | `--bg` | `#F6EFE1` | `#141210` | App canvas (plus soft amber/mint washes) |
+| Surface | `--surface` | `#FFFCF5` | `#1E1B17` | Cards, paper strips, sheets, dock |
+| Surface raised | `--surface-raised` | `#EFE4D0` | `#2A251F` | Info cards, tracks, tonal fills |
+| Outline | `--outline` | `#D9CCB4` | `#453D34` | Hairline borders, dividers |
+| Outline strong | `--outline-strong` | `#7B6F5C` | `#8B7F70` | Control boundaries (≥3:1) |
+| Ink | `--ink` | `#1D2A20` | `#F4ECDF` | Primary text |
+| Ink muted | `--ink-muted` | `#595F4F` | `#B6A997` | Secondary text, captions |
+| Primary | `--primary` | `#1F6B4F` pine | `#FFC15E` honey | Filled primary actions, active pill, checks |
+| On primary | `--on-primary` | `#FFFFFF` | `#3D2A00` | Content on primary |
+| Primary container | `--primary-container` | `#CDE8D2` | `#5A3E12` | Selected rows, tonal fills |
+| On primary container | `--on-primary-container` | `#052B18` | `#FFE3B0` | Content on primary container |
+| Secondary | `--secondary` | `#A55A16` marigold | `#8FE0BD` mint | Supporting tones, chips |
+| On secondary | `--on-secondary` | `#FFFFFF` | `#003824` | Content on secondary |
+| Secondary container | `--secondary-container` | `#FFE2BE` | `#1F4A3A` | Fanned card, selected chips |
+| On secondary container | `--on-secondary-container` | `#3A1E00` | `#C2F2DC` | Content on secondary container |
+| Tertiary | `--tertiary` | `#B23E4B` coral | `#FF9D7E` coral | Reclaim/savings highlights, section ticks |
+| On tertiary | `--on-tertiary` | `#FFFFFF` | `#551F09` | Content on tertiary |
+| Tertiary container | `--tertiary-container` | `#FFDADC` | `#6B2C14` | Fanned card, reclaim chips, cleanup card |
+| On tertiary container | `--on-tertiary-container` | `#3F0010` | `#FFDCCF` | Content on tertiary container |
 | Error | `--error` | `#B3261E` | `#FFB4AB` | Failures and destructive emphasis |
 | Error container | `--error-container` | `#F9DEDC` | `#93000A` | Error cards and banners |
 | On error container | `--on-error-container` | `#410E0B` | `#FFDAD6` | Error text on container |
+| Warm accent local | `LocalGroveAccent` | `#A55A16` | `#FFC15E` | Overlines, folder ticks, protected markers |
 | Scrim | `--scrim` | `#000000` | `#000000` | Modal scrims |
 
-**Measured contrast (WCAG relative luminance, computed 2026-12-25):** light ink/bg 15.39, ink/surface 16.55, muted/surface 6.08, muted/raised 5.16, onPrimary/primary 6.44, onPrimaryContainer/primaryContainer 11.20, onAccentContainer/accentContainer 12.82, accent/surface 5.04, error/surface 6.45. Dark ink/surface 14.38, muted/surface 7.60, muted/raised 6.70, onPrimary/primary 7.90, onAccentContainer/accentContainer 9.15, accent/surface 9.51, error/surface 9.85. All body/label pairs meet 4.5:1; large text and UI graphics meet 3:1. Re-measure pairs after any token change.
+**Measured contrast (WCAG relative luminance, computed 2026-12-25 for v1.3):** light ink/bg 13.07, ink/surface 14.59, muted/surface 6.46, muted/raised 5.25, primary/surface 6.26, onPrimary/primary 6.41, onPrimaryContainer/primaryContainer 11.77, secondary/surface 5.03, onSecondary/secondary 5.15, onSecondaryContainer/secondaryContainer 12.36, tertiary/surface 5.56, onTertiary/tertiary 5.70, onTertiaryContainer/tertiaryContainer 13.38, error/surface 6.38. Dark ink/surface 14.63, ink/bg 15.94, muted/surface 7.44, muted/raised 6.59, primary/surface 10.65, onPrimary/primary 8.53, onPrimaryContainer/primaryContainer 7.91, secondary/surface 11.08, onSecondary/secondary 8.53, onTertiary/tertiary 6.54, tertiary/surface 8.47, error/surface 10.10. All body/label pairs meet 4.5:1; large text and UI graphics meet 3:1. Re-measure pairs after any token change.
 
 ### Category tones
 
-Categories always pair color with an icon and a text label. `fill` is used for bars and dots (≥3:1 against the surface on light); `container` + `onContainer` are used for icon tiles and treemap cells.
+Categories always pair color with an icon or extension badge and a text label. `fill` is used for bars and bold marks (≥3:1 against the surface); `container` + `onContainer` are used for tiles and treemap cells. Dark containers are intentionally richer than v1.0 so tiles read as color, not grey.
 
 | Category | Light fill / container / onContainer | Dark fill / container / onContainer | Measured onContainer/container (L / D) |
 |---|---|---|---|
-| Images | `#C05F32` / `#FBE4D8` / `#3A1606` | `#FFB18F` / `#4A2A1B` / `#FFDBCA` | 13.25 / 9.91 |
-| Videos | `#9C3D64` / `#F7DCE6` / `#3A0D1F` | `#F2A0C0` / `#45202E` / `#FFD9E6` | 12.99 / 10.89 |
-| Audio | `#6F5BB0` / `#E8E1F7` / `#201541` | `#C7B6FF` / `#2E2750` / `#E8E0FF` | 13.29 / 10.86 |
-| Documents | `#3E6F8E` / `#D9EAF2` / `#0E2A3A` | `#9CC6E8` / `#16303F` / `#D9ECF7` | 12.05 / 11.31 |
-| WhatsApp | `#2E8B57` / `#D5EFDF` / `#0B2E1B` | `#7FD9A6` / `#143A25` / `#D5F5E2` | 12.13 / 10.83 |
-| Apps / APKs | `#5A6B7C` / `#DFE7EE` / `#1B2833` | `#A9BCCB` / `#22313D` / `#E1EAF1` | 12.02 / 10.95 |
-| Archives | `#8A6A2F` / `#F3E7CF` / `#33240A` | `#E6C07A` / `#3B2D11` / `#F7E7C7` | 12.27 / 10.97 |
-| Other | `#7B857C` / `#E5EAE5` / `#232A24` | `#B9C4BA` / `#26302A` / `#E4EBE5` | 12.07 / 11.25 |
+| Images | `#C2552A` / `#FCE2D3` / `#3D1706` | `#FFAE87` / `#5A2E1A` / `#FFDCC9` | 12.81 / 8.87 |
+| Videos | `#A33B68` / `#FADBE8` / `#3F0C22` | `#FF9CC4` / `#5B2340` / `#FFD9E7` | 12.71 / 9.28 |
+| Audio | `#6A57B5` / `#E8E1FA` / `#211547` | `#C9B6FF` / `#3B2D70` / `#E9E1FF` | 13.13 / 9.29 |
+| Documents | `#2F6E92` / `#D6EAF4` / `#0C2838` | `#9FD0F0` / `#1C4359` / `#D6EEFB` | 12.30 / 8.76 |
+| WhatsApp | `#2C8355` / `#D2EFDD` / `#0A2D1B` | `#86E3AE` / `#1D4E36` / `#D2F5E0` | 12.20 / 8.14 |
+| Apps / APKs | `#4E657C` / `#DCE7F1` / `#16242F` | `#B4C9DE` / `#2E4256` / `#E2EDF8` | 12.61 / 8.72 |
+| Archives | `#92701F` / `#F6E7C5` / `#352507` | `#F2C777` / `#503D15` / `#FBEAC6` | 12.09 / 8.76 |
+| Other | `#7A6F60` / `#EDE5D8` / `#2B241A` | `#CDBFAE` / `#3A332B` / `#EFE6DA` | 12.26 / 10.07 |
 
 ### Rules
 
 - Components use semantic tokens only; no raw hex. New roles are added to the table first.
-- One filled primary action per view. Clay (`--accent`) marks reclaimable/savings highlights; error is reserved for failures and destructive controls.
-- Fixed brand palette by default. An optional Settings toggle "Use wallpaper colors" (off by default, later release) can map dynamic Material You colors onto the same roles; category tones stay fixed so the map stays legible.
+- One filled primary action per view. Coral (`--tertiary`) marks reclaimable/savings highlights; warm accent (`LocalGroveAccent`) marks overlines, ticks and protected markers; error is reserved for failures and destructive controls.
+- **Fixed palette — no Material You / wallpaper colors.** The identity never changes with the wallpaper; category tones and the accent warm stay curated and legible.
+- **Identity motifs:** painted gradient canvas with amber top-right and mint bottom-left washes (`Modifier.groveBackground`); fanned keepsake cards behind the Home hero (amber + coral paper peeking at ±2°); Bricolage headings with a short colored margin tick (`GroveSectionTitle`); paper-strip rows (surface at 78% + hairline border + animated tint/border on selection); ticket-style basket dock; docked nav with a filled primary active pill; extension badges (`APK`, `ZIP`, `DB`…) for files where a glyph says less than the format, Android-robot icon for APKs, document icon for Other.
 - Treemap cells use `container` + `onContainer`; bars and dots use `fill`.
 
 ## 3. Typography
@@ -89,8 +94,9 @@ Three bundled OFL variable families (licenses in `docs/licenses/fonts/`):
 |---|---|---|---|---|---|
 | Hero figure | `displayLarge` | Geist Mono | 46 / 50 / 500 | -0.02em | Free-space figure only |
 | Brand title | `displaySmall` | Bricolage | 34 / 40 / 600 | -0.01em | Large brand moments |
-| Screen title | `headlineMedium` | Bricolage | 28 / 34 / 600 | -0.01em | Screen and app-bar titles |
-| Section | `titleLarge` | Instrument Sans | 20 / 26 / 600 | 0 | Section headings |
+| Large title | `headlineLarge` | Bricolage | 36 / 42 / 700 | -0.02em | Hero statements |
+| Screen title | `headlineMedium` | Bricolage | 29 / 34 / 700 | -0.02em | Screen and app-bar titles |
+| Section | `titleLarge` | Bricolage | 21 / 26 / 600 | -0.01em | Section headings (with colored tick) |
 | Row/card title | `titleMedium` | Instrument Sans | 17 / 23 / 600 | 0 | Category and folder names |
 | Body large | `bodyLarge` | Instrument Sans | 16 / 24 / 400 | 0 | Onboarding and lead copy |
 | Body | `bodyMedium` | Instrument Sans | 15 / 22 / 400 | 0 | Standard copy |
@@ -163,10 +169,10 @@ Rules: motion only for state change, spatial continuity or feedback; never per-t
 
 | Level | Light | Dark | Usage |
 |---|---|---|---|
-| Canvas | `#F3F6F0` | `#0F1512` | Background |
-| Card | `#FCFEFB` + 1 dp `#C9D5C5` at 45% | `#16201A` + 1 dp `#3A4A40` at 45% | Hero, sheets, content cards |
-| Raised tonal | `#E6EDE3` (55–100%) | `#1E2B23` | Info cards, tracks, tonal fills |
-| Floating chrome | `#FCFEFB`, 10 dp shadow, 32 dp radius | `#16201A`, 10 dp shadow | Bottom nav bar only |
+| Canvas | `#F6EFE1` + amber/mint washes | `#141210` + warm washes | Painted background on every screen |
+| Card / paper strip | `#FFFCF5` at 78–100% + 1 dp `#D9CCB4` at 45% | `#1E1B17` at 78–100% + 1 dp `#453D34` at 45%, plus fanned `#FFE2BE`/`#FFDADC` behind the hero (dark `#1F4A3A`/`#6B2C14`) | Hero, rows, sheets, content cards |
+| Raised tonal | `#EFE4D0` (55–100%) | `#2A251F` | Info cards, tracks, tonal fills |
+| Floating chrome | `#FFFCF5`, 1 dp outline, 14 dp shadow, 32 dp radius | `#1E1B17`, 1 dp outline, 14 dp shadow | Bottom nav dock and basket ticket |
 
 Density is comfortable; concentric radii (28 dp card with 14 dp tiles inside ~12 dp padding); no card inside a card without a tonal shift.
 

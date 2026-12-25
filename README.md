@@ -16,7 +16,7 @@
 No account. No network permission. No root. No ads. Just your storage, accounted for.
 
 > [!NOTE]
-> **Status: v1.2.0 — compact, content-first screens on top of the full toolkit.** Explore, categories, folders and every review/tool screen now keep explanations and secondary options out of the way: a title row with ⓘ, at most one search/primary control row, active filter chips only when used, and options (category, sort, presets, period grouping, WhatsApp breakdown, folder actions) in thumb-reachable bottom sheets. Bulk “Select all shown / Deselect shown” appears in the basket bar once something is selected. On top of everything from 1.0–1.1: live index refresh, Home, Explore List & Map treemap, Basket, Trash & History, Clean hub, duplicates, scored similar/burst photo picking, blurry photos, WhatsApp files, App caches, WebP/FLAC/video compression, period ZIPs, Archives viewer, Settings, animations and sounds. No internet permission; no physical-device QA yet — see the [v1.2.0 release notes](docs/releases/v1.2.0.md).
+> **Status: v1.3.0 — Parchment & Ember.** A curated keepsake identity replaces the flat green-on-black look: warm parchment + pine + marigold + coral in light, ember charcoal + honey + mint + coral in dark; fanned-card Home hero, painted gradient canvas, editorial Bricolage headings with colored margin ticks, paper-strip rows, ticket basket dock and real file-type badges (APK robot, extension badges). Material You/wallpaper colors removed. Also fixed: duplicate basket bar on Explore, protected WhatsApp backups (msgstore) now marked **Backup · protected** and never selectable or suggested, and compact content-first screens from 1.2. Everything from 1.0–1.2 is included (live index refresh, Explore List & Map treemap, Clean hub, duplicates, scored similar/burst picking, blurry photos, WhatsApp, App caches, WebP/FLAC/video compression, period ZIPs, Archives, Settings, sounds). No internet permission; no physical-device QA yet — see the [v1.3.0 release notes](docs/releases/v1.3.0.md).
 
 ---
 
@@ -34,7 +34,7 @@ Trunk takes the opposite approach:
 
 ## Features
 
-| Area | Available now (v1.2.0) |
+| Area | Available now (v1.3.0) |
 |---|---|
 | Scanning & freshness | Parallel metadata-only walk (`Os.lstat` once per entry), exclusions, symlink skipping, read-error safety, cancellation, persistent Room index, incremental rescan. **Auto-refresh** when Trunk opens if the index is older than 10 minutes or unfinished, a **Re-index** button on Home and Clean, background re-index after every Trash, archive, compression or extraction, and live list reloads when a scan finishes |
 | Classification | Images, videos, audio, documents, APKs, archives, other; `YYYYMM` age buckets; WhatsApp regular / Business / legacy folders, `Sent`, `.Statuses`, `.Thumbnails`, protected backups |
@@ -48,14 +48,14 @@ Trunk takes the opposite approach:
 | Archives | One verified ZIP per Year / Quarter / Month (compressible-only default), basket Archive; **Archives** list with savings, entry viewer, extract selected or all into the output folder, move archive to Trash |
 | Jobs | Live progress with per-item percent for video, Cancel, result summary with saved bytes and every skipped/failed file with its reason; recent jobs in History; active-job banner on Clean |
 | Trash & History | Restorable Trash for files and folders, configurable 7–60 day expiry, auto-purge, restore / purge / empty, reclaimed ledger, Archives section, recent jobs, recent scans |
-| Settings | Default output folder, Trash retention + auto-purge, recent-file guard (Off / 3 / 7 / 14 days), protected folders list, theme System / Light / Dark, wallpaper colors (Android 12+), sound effects |
-| Interface & feel | **Content-first compact screens:** title row + ⓘ details/actions sheet, single search row with filter & sort sheet (badge, active chips, Show N files), compact preset/prep pills, one-line destination strips, bulk selection in the contextual basket bar; row tap = preview, checkbox = add/remove, confirmations that explain recovery, Undo in snackbars; animated bars, progress, checkboxes, tabs, basket bar and screen fades; synthesized Calm Grove sounds; Trunk logo in Home, onboarding and Settings; dark theme; 4-tab pill navigation |
+| Settings | Default output folder, Trash retention + auto-purge, recent-file guard (Off / 3 / 7 / 14 days), protected folders list, theme System / Light / Dark (fixed palette, no Material You), sound effects |
+| Interface & feel | **Content-first compact screens:** title row + ⓘ details/actions sheet, single search row with filter & sort sheet (badge, active chips, Show N files), compact preset/prep pills, one-line destination strips, bulk selection in the contextual basket bar; row tap = preview, checkbox = add/remove, confirmations that explain recovery, Undo in snackbars; animated bars, progress, checkboxes, tabs, basket bar and screen fades; synthesized Parchment & Ember sounds; **visual identity:** parchment/ember palette with warm amber & coral accents, fanned-card hero, painted gradient canvas, editorial Bricolage headings with colored ticks, paper-strip rows, ticket basket dock, extension badges + Android robot for APKs/others, protected backups marked with a shield, Trunk logo in Home, onboarding and Settings; 4-tab pill navigation |
 
 ## Install
 
 ### Download the APK
 
-Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v1.2.0: [`trunk-1.2.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v1.2.0/trunk-1.2.0.apk) (4.8 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
+Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v1.3.0: [`trunk-1.3.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v1.3.0/trunk-1.3.0.apk) (4.7 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
 
 ### Build from source
 
@@ -108,15 +108,16 @@ Full diagrams — scan sequence, ER model, safety boundaries, storage accounting
 
 ## Design
 
-Trunk uses **Calm Grove**: warm sage paper, deep pine action, clay for reclaimable savings, soft rounded geometry, hairline outlines and precise mono figures. The full token set, component states and accessibility rules are in [`DESIGN.md`](DESIGN.md); the product flows and screen breakdowns are in [`docs/design.md`](docs/design.md).
+Trunk uses **Parchment & Ember**: warm parchment and pine with marigold amber and berry coral accents in light; ember charcoal with honey, mint and coral in dark; layered paper cards, fanned keepsake cards behind the hero, editorial Bricolage headings and precise mono figures. No wallpaper-derived colors — the identity never changes to Material You. The full token set, measured contrast, component states and accessibility rules are in [`DESIGN.md`](DESIGN.md); the product flows and screen breakdowns are in [`docs/design.md`](docs/design.md).
 
 | Role | Light | Dark |
 |---|---|---|
-| Background | `#F3F6F0` | `#0F1512` |
-| Surface | `#FCFEFB` | `#16201A` |
-| Ink | `#14201A` | `#E8F0E8` |
-| Primary (pine) | `#1D6B4C` | `#8BD8B1` |
-| Reclaim accent (clay) | `#B4501F` | `#FFB18F` |
+| Background | `#F6EFE1` | `#141210` |
+| Surface | `#FFFCF5` | `#1E1B17` |
+| Ink | `#1D2A20` | `#F4ECDF` |
+| Primary (pine / honey) | `#1F6B4F` | `#FFC15E` |
+| Secondary (marigold / mint) | `#A55A16` | `#8FE0BD` |
+| Tertiary (coral) | `#B23E4B` | `#FF9D7E` |
 | Error | `#B3261E` | `#FFB4AB` |
 
 - **Typography:** Bricolage Grotesque for display, Instrument Sans for UI and body, Geist Mono for numbers, sizes and paths — three OFL variable fonts bundled in the APK. Hero figures use Geist Mono at 46 sp; screen titles use Bricolage at 28 sp; body copy is 15–16 sp; captions 13 sp. All contrast pairs are measured and documented.
@@ -189,7 +190,7 @@ DESIGN.md       design system source of truth
 | [Testing](docs/testing.md) | Unit and instrumented test suites, device QA checklist, known gaps |
 | [Benchmarks](docs/benchmarks.md) | Device measurement template and capture commands |
 | [Licenses](docs/licenses.md) | GPL-3.0, bundled OFL fonts, Apache-2.0 components |
-| [Releases](docs/releases/v1.2.0.md) | Release notes for v1.2.0, including known limits |
+| [Releases](docs/releases/v1.3.0.md) | Release notes for v1.3.0, including known limits |
 
 ## Roadmap at a glance
 
@@ -198,9 +199,10 @@ DESIGN.md       design system source of truth
 | **v0.1** | Scan core, Room index, Home dashboard, permission flow, design system |
 | **v0.2** | Explore browse/search, category & folder details, app-wide Basket, Trash + Undo, History ledger, fixed storage bar |
 | **v0.3** | Thumbnails, video frames, preview, sorting, savings estimates, default output folder, basket Archive separated from Trash |
-| **v1.0** | Clean hub (suggestions, duplicates, similar photos, WhatsApp files, App caches), Explore Map treemap, photo/audio/video compression with jobs, period ZIP archives, Archives viewer + extraction, protected folders, recent guard, retention, theme/wallpaper colors, sound effects, live index refresh, animations and logo in the app |
+| **v1.0** | Clean hub (suggestions, duplicates, similar photos, WhatsApp files, App caches), Explore Map treemap, photo/audio/video compression with jobs, period ZIP archives, Archives viewer + extraction, protected folders, recent guard, retention, sound effects, live index refresh, animations and logo in the app |
 | **v1.1** | Better burst/lookalike grouping (dHash + pHash), sharpness where detail should be + lighting + resolution scoring, named keeper reason, chosen/not-chosen visuals, **Blurry photos** review, richer previews |
-| **v1.2** (now) | Content-first compact screens: options, explanations and folder actions in ⓘ/filter/breakdown/preset bottom sheets, active filter chips only when used, one-line destination strips, contextual Select all shown / Deselect shown in the basket bar, compact Clean/WhatsApp/archive layouts |
+| **v1.2** | Content-first compact screens: options, explanations and folder actions in ⓘ/filter/breakdown/preset bottom sheets, active filter chips only when used, one-line destination strips, contextual Select all shown / Deselect shown in the basket bar, compact Clean/WhatsApp/archive layouts |
+| **v1.3** (now) | Parchment & Ember visual identity (light parchment/pine/amber/coral, dark ember charcoal/honey/mint/coral), fanned-card hero, painted canvas, editorial headings, paper-strip rows, ticket basket dock, APK/extension badges, protected-backup shields, duplicate basket fixed, Material You removed |
 
 Details and acceptance notes: [`docs/roadmap.md`](docs/roadmap.md).
 

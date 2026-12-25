@@ -20,13 +20,12 @@ class MainActivity : ComponentActivity() {
             val prefs = remember { AppPreferences(applicationContext) }
             val changes by AppPreferences.changes.collectAsStateWithLifecycle()
             val mode = remember(changes) { prefs.themeMode }
-            val dynamicColors = remember(changes) { prefs.useDynamicColors }
             val dark = when (mode) {
                 1 -> false
                 2 -> true
                 else -> isSystemInDarkTheme()
             }
-            StorageAuditorTheme(darkTheme = dark, dynamicColors = dynamicColors) {
+            StorageAuditorTheme(darkTheme = dark) {
                 AppRoot()
             }
         }

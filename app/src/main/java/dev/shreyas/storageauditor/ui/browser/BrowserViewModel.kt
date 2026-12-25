@@ -101,6 +101,7 @@ data class BrowserUiState(
     val canDeleteFolder: Boolean = false,
     val isProtected: Boolean = false,
     val canProtect: Boolean = false,
+    val protectedIds: Set<Long> = emptySet(),
     val folderPath: String? = null,
     val deadFolder: Boolean = false,
     val navigateBack: Boolean = false,
@@ -362,16 +363,27 @@ class BrowserViewModel(
 
     private suspend fun matchingRows(limit: Int): List<BrowseFileRow> {
         val (where, filterArgs) = buildFilter()
-        val sql = "SELECT id, name, path, size, alloc, mtime, category FROM files$where ORDER BY alloc DESC, id ASC LIMIT ?"
+        // Bulk selection never includes protected backups (msgstore etc.).
+        val sql = "SELECT id, name, path, size, alloc, mtime, category FROM files$where AND protected_kind = 'NONE' ORDER BY alloc DESC, id ASC LIMIT ?"
         return fileDao.browseRaw(SimpleSQLiteQuery(sql, (filterArgs + limit).toTypedArray()))
     }
 
     private suspend fun matchingIds(): List<Long> = withContext(Dispatchers.IO) {
         val (where, filterArgs) = buildFilter()
-        val sql = "SELECT id FROM files$where"
+        val sql = "SELECT id FROM files$where AND protected_kind = 'NONE'"
         val ids = ArrayList<Long>()
         db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, filterArgs.toTypedArray())).use { cursor ->
             while (cursor.moveToNext()) ids.add(cursor.getLong(0))
+        }
+        ids
+    }
+
+    private suspend fun protectedBackupIds(): Set<Long> = withContext(Dispatchers.IO) {
+        val ids = HashSet<Long>()
+        runCatching {
+            db.openHelper.readableDatabase.query("SELECT id FROM files WHERE protected_kind != 'NONE'").use { cursor ->
+                while (cursor.moveToNext()) ids.add(cursor.getLong(0))
+            }
         }
         ids
     }
@@ -431,6 +443,7 @@ class BrowserViewModel(
                     query = "",
                     categoryFilter = null,
                     sort = sort,
+                    protectedIds = protectedBackupIds(),
                 )
             }
             is BrowserTarget.FolderTarget -> {
@@ -464,6 +477,7 @@ class BrowserViewModel(
                         folders = children.map { BrowserFolder(it.id, it.name, it.path, it.alloc, it.fileCount) },
                         hasMore = files.size >= PAGE,
                         loading = false,
+                        protectedIds = protectedBackupIds(),
                         canDeleteFolder = !protectedFolder && trash.isAllowedFolderForWholeDelete(normalized),
                         isProtected = protectedFolder,
                         canProtect = normalized != root,
@@ -488,6 +502,7 @@ class BrowserViewModel(
                     query = query,
                     categoryFilter = categoryFilter,
                     sort = sort,
+                    protectedIds = protectedBackupIds(),
                 )
             }
         }

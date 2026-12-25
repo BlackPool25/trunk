@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,6 +88,7 @@ import dev.shreyas.storageauditor.ui.onboarding.OnboardingScreen
 import dev.shreyas.storageauditor.ui.settings.SettingsRoute
 import dev.shreyas.storageauditor.ui.sound.Sfx
 import dev.shreyas.storageauditor.ui.sound.SoundFx
+import dev.shreyas.storageauditor.ui.theme.groveBackground
 
 private sealed interface DetailScreen {
     data class CategoryDetail(val category: Category) : DetailScreen
@@ -168,14 +170,16 @@ private fun MainTabs() {
         }
     }
 
+    Box(Modifier.fillMaxSize().groveBackground()) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (stack.isEmpty()) {
                 Column(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
-                        visible = basket.isNotEmpty(),
+                        // Explore shows its own basket dock (with Select all / Deselect shown) inside BrowserScreen.
+                        visible = basket.isNotEmpty() && !(stack.isEmpty() && tab == 1),
                         enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(tween(180)),
                         exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut(tween(140)),
                     ) {
@@ -305,6 +309,7 @@ private fun MainTabs() {
             }
         }
     }
+    }
 }
 
 @Composable
@@ -318,8 +323,9 @@ private fun TrunkBottomBar(selected: Int, onSelect: (Int) -> Unit) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(32.dp),
         color = scheme.surface,
-        shadowElevation = 10.dp,
+        shadowElevation = 14.dp,
         tonalElevation = 0.dp,
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.6f)),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(4.dp).selectableGroup(),
@@ -328,12 +334,12 @@ private fun TrunkBottomBar(selected: Int, onSelect: (Int) -> Unit) {
             NAV_ITEMS.forEachIndexed { index, item ->
                 val isSelected = index == selected
                 val background by animateColorAsState(
-                    targetValue = if (isSelected) scheme.primaryContainer else Color.Transparent,
+                    targetValue = if (isSelected) scheme.primary else Color.Transparent,
                     animationSpec = tween(220),
                     label = "tabBackground",
                 )
                 val tint by animateColorAsState(
-                    targetValue = if (isSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                    targetValue = if (isSelected) scheme.onPrimary else scheme.onSurfaceVariant,
                     animationSpec = tween(220),
                     label = "tabTint",
                 )

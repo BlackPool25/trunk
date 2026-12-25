@@ -135,7 +135,7 @@ fun AppCachesRoute(onBack: () -> Unit) {
 
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    Column(Modifier.fillMaxSize().background(scheme.background)) {
+    Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding()) {
             ScreenHeader(title = "App caches", onBack = onBack, onInfo = { showInfo = true })
         }
