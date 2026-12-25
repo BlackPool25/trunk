@@ -1,6 +1,12 @@
-# Third-party licenses
+# Licenses
 
-Trunk's own source code is licensed under the **Apache License, Version 2.0** (see `LICENSE`).
+## Trunk
+
+Trunk's source code is licensed under the **GNU General Public License, version 3 (GPL-3.0-only)** — see `LICENSE`.
+
+You may read, build and share Trunk, and you may modify it, provided any copy or modified version you distribute is also released under the GPL-3.0 and ships its complete source code. You cannot turn Trunk (or a derivative) into closed-source or proprietary software.
+
+Copyright (C) 2026 Shreyas S Joshi.
 
 ## Bundled fonts (SIL Open Font License 1.1)
 
@@ -14,8 +20,10 @@ The font files are bundled in `app/src/main/res/font/` unmodified.
 
 ## Libraries and iconography (Apache License 2.0)
 
-- **AndroidX / Jetpack** (Compose, Room, Lifecycle, Activity) — Apache 2.0
-- **Kotlinx Coroutines** — Apache 2.0
-- **Material 3 / Material Symbols** — Apache 2.0. The vector icons in `app/src/main/res/drawable/ic_*.xml` are derived from Material Symbols / Material Icons.
+- **AndroidX / Jetpack** (Compose, Room, Lifecycle, Activity)
+- **Kotlinx Coroutines**
+- **Material 3, Material Symbols and Material Icons** — the vector icons in `app/src/main/res/drawable/ic_*.xml` are derived from Material Symbols / Material Icons.
+
+Apache-2.0 components are compatible with distribution inside this GPL-3.0 application.
 
 No network, analytics, advertising or media-codec libraries are distributed with this app.
