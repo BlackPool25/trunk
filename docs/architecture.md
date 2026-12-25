@@ -287,7 +287,7 @@ Details:
 - **`files.alloc`** is allocated bytes (`st_blocks × 512`, falling back to 4 KB rounding when FUSE reports zero blocks). **`size`** is the logical byte length.
 - **`files.month`** is an integer `YYYYMM` bucket computed from `mtime` in the device timezone.
 - **Category** covers images, videos, audio, documents, APKs, archives and other. **Source** identifies WhatsApp media folders (`WhatsApp Images`, `WhatsApp Video`, `WhatsApp Voice Notes`, `WhatsApp Audio`, `WhatsApp Documents`, `WhatsApp Stickers`, `WhatsApp Animated Gifs`, `.Statuses`, `.Thumbnails`, and `Other`). **Sub-source** marks `Sent`, `Statuses`, `Thumbnails` and `Backup`. **Protection kind** marks WhatsApp backup databases (`msgbackup`-style `msgstore*.crypt*` or anything under `WhatsApp/Databases/`).
-- **Hot-path indices** on `files`: `(category, alloc)`, `(source, mtime, alloc)`, `(month, category, alloc)`, `(size)`, `(folder_id, alloc)`, `(compressible, mtime)`, `(name)`; unique `path` and `folder_id`. On `folders`: unique `path`, `(parent_id)`, `(alloc)`.
+- **Hot-path indices** on `files`: unique `path`, `(category, alloc)` for category aggregates, `(folder_id, alloc)` for folder children and folder totals. On `folders`: unique `path`, `(parent_id)`, `(alloc)`. Additional indices for later features (size, source, month, name) will be added by Room migration when those queries ship, so scan writes stay lean now.
 - **Cascades:** deleting a folder row cascades to its files and from files to hashes/signatures. Enforced by Room foreign keys.
 - The unused-by-UI tables (`trash`, `jobs`, `job_items`, `archives`, `reclaims`, `hashes`, `image_signatures`) are created in schema version 1 so later feature releases do not need a destructive migration.
 

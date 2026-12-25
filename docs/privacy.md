@@ -36,12 +36,12 @@ Other apps' trash bins (Google Photos bin, Files by Google trash, OEM recycle bi
 | Permission | Why |
 |---|---|
 | `MANAGE_EXTERNAL_STORAGE` (All Files Access) | Read shared storage for the breakdown and manage files you explicitly select. Required on Android 11+. Granted in system settings. |
-| `POST_NOTIFICATIONS` (Android 13+) | Progress and completion notifications while a user-started optimization batch is running. No notification is shown unless you start a batch. |
 
 Planned optional permissions (not yet requested in the app):
 
 | Permission | Why |
 |---|---|
+| `POST_NOTIFICATIONS` (Android 13+) | Progress and completion notifications while a user-started optimization batch is running. No notification prompt appears until job features ship. |
 | `PACKAGE_USAGE_STATS` (Usage access) | Optional: show per-app code/data/cache sizes in the Apps & caches screen. Read locally; never transmitted. |
 | `QUERY_ALL_PACKAGES` | Lets the app list installed packages for the Apps screen and to identify leftover folders in `Android/media` for uninstalled apps. |
 

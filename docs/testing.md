@@ -61,9 +61,15 @@ Run on a physical phone with USB debugging on, Android 11–16:
 ## Verified so far
 
 - Host: JDK 21, Gradle wrapper 9.6.0, Android SDK platform 37.2 installed.
-- `./gradlew :app:testDebugUnitTest` → passes (36 tests).
+- `./gradlew :app:testDebugUnitTest` → 41 tests pass (includes wide-tree deadlock regression, unresolved-lstat safety, inode/ctime change detection, backup-name false-positive cases).
 - `./gradlew :app:assembleDebug` → builds `app/build/outputs/apk/debug/app-debug.apk`.
-- `./gradlew :app:assembleDebugAndroidTest` → instrumented tests compile.
+- `./gradlew :app:assembleRelease` → builds a minified unsigned `app-release-unsigned.apk` (~2.4 MB).
+- `./gradlew :app:assembleDebugAndroidTest` → instrumented tests compile (suites updated for own-app directory exclusion, unreadable root, multi-batch folder resolution).
 - Not yet verified on a device: connected tests, permission flow, real scan, screenshots, benchmarks. No performance numbers are claimed until those runs exist.
 
-See `docs/benchmarks.md` for the measurement template and `docs/qa.md` history is intentionally not used — results live in this file and `docs/benchmarks.md`.
+## Known gaps after the v0.1 review pass
+
+- Most UI strings are still inline Kotlin literals rather than `strings.xml` resources.
+- No on-device visual confirmation of 200% font scale, landscape, or TalkBack behavior yet.
+- Instrumented tests have not been executed on hardware.
+
