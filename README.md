@@ -16,7 +16,7 @@
 No account. No network permission. No root. No ads. Just your storage, accounted for.
 
 > [!NOTE]
-> **Status: v1.0.0 — the full toolkit.** Scan core, Home, Explore list and **Map** (rounded treemap), thumbnails and preview, sorting, the app-wide Basket, Trash with Undo, History, **Clean** (instant suggestions, duplicate files, similar photos, WhatsApp files, App caches), **compression** (photos → WebP, WAV → FLAC, videos → Balanced / Save space / Fit under 16 or 50 MB), **period ZIP archives**, **Archives** viewer with extraction, and Settings (output folder, retention, recent guard, protected folders, theme, wallpaper colors, sound effects). The index refreshes quietly when Trunk opens and whenever files change. No internet permission; no device benchmark has been recorded yet, so no performance numbers are claimed. Details and honest limits in the [v1.0.0 release notes](docs/releases/v1.0.0.md).
+> **Status: v1.1.0 — smart photo cleanup on top of the full toolkit.** Everything from 1.0 (scanning with live refresh, Home, Explore List & Map treemap, Basket, Trash & History, Clean hub, duplicates, WhatsApp files, App caches, WebP/FLAC/video compression, period ZIPs, Archives viewer, Settings, animations, sounds) plus research-backed **burst & similar-photo picking**: combined dHash + pHash grouping, per-photo sharpness (best-tile Laplacian + Tenengrad), lighting and quality scoring, a named keeper reason, chosen/not-chosen visuals, and a **Blurry photos** review. No internet permission; still no physical-device QA, so limits in the [v1.1.0 release notes](docs/releases/v1.1.0.md) apply.
 
 ---
 
@@ -34,7 +34,7 @@ Trunk takes the opposite approach:
 
 ## Features
 
-| Area | Available now (v1.0.0) |
+| Area | Available now (v1.1.0) |
 |---|---|
 | Scanning & freshness | Parallel metadata-only walk (`Os.lstat` once per entry), exclusions, symlink skipping, read-error safety, cancellation, persistent Room index, incremental rescan. **Auto-refresh** when Trunk opens if the index is older than 10 minutes or unfinished, a **Re-index** button on Home and Clean, background re-index after every Trash, archive, compression or extraction, and live list reloads when a scan finishes |
 | Classification | Images, videos, audio, documents, APKs, archives, other; `YYYYMM` age buckets; WhatsApp regular / Business / legacy folders, `Sent`, `.Statuses`, `.Thumbnails`, protected backups |
@@ -43,7 +43,7 @@ Trunk takes the opposite approach:
 | Category & folder detail | Explanation, total size, share, count, largest file, date range, subfolders, paged files, thumbnails, preview, sort menu, Select all shown / Deselect shown, folder → Trash, **Protect folder** and Unprotect |
 | Preview & thumbnails | Image thumbnails and video frame posters with play badge, memory-bounded LRU cache, Preview dialog (large preview, path, sizes, dates, dimensions/duration, estimate, context action) |
 | Basket | App-wide selection that survives navigation; review, remove, clear; savings estimates; **separate Archive and Trash** actions with their own confirm dialogs; verified ZIP to the default output folder; Trash with Undo |
-| Clean | Instant suggestions (large files, old WhatsApp media, leftover APKs, thumbnail caches, empty folders, zero-byte files) with review lists and smart pre-selection; **duplicate files** (SHA-256) with keep-one / keep-all; **similar photos** (dHash + sharpness) with suggested keeper; **WhatsApp files** by folder and month with filters and protected backups; **App caches** via optional Usage Access |
+| Clean | Instant suggestions (large files, old WhatsApp media, leftover APKs, thumbnail caches, empty folders, zero-byte files) with review lists and smart pre-selection; **duplicate files** (SHA-256) with keep-one / keep-all; **similar & burst photos** (dHash + pHash, 24 h window) scored for sharpness (best tiles + Laplacian + Tenengrad), lighting and resolution — best frame marked **Kept** with the reason it won; **Blurry photos** (Very blurry / Soft) review; **WhatsApp files** by folder and month with filters and protected backups; **App caches** via optional Usage Access |
 | Compression | **Photos → WebP** (JPEG q80, PNG/screenshots lossless, 2560 px cap, EXIF copied, ≥3% smaller); **WAV → FLAC** (lossless, length/readability verified); **Videos → H.264/AAC MP4** (Balanced 1080p, Save space 720p, Fit under 16 MB / 50 MB; duration verified, HDR skipped); copies saved in the default output folder, originals → Trash |
 | Archives | One verified ZIP per Year / Quarter / Month (compressible-only default), basket Archive; **Archives** list with savings, entry viewer, extract selected or all into the output folder, move archive to Trash |
 | Jobs | Live progress with per-item percent for video, Cancel, result summary with saved bytes and every skipped/failed file with its reason; recent jobs in History; active-job banner on Clean |
@@ -55,7 +55,7 @@ Trunk takes the opposite approach:
 
 ### Download the APK
 
-Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v1.0.0: [`trunk-1.0.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v1.0.0/trunk-1.0.0.apk) (4.7 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
+Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v1.1.0: [`trunk-1.1.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v1.1.0/trunk-1.1.0.apk) (4.7 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
 
 ### Build from source
 
@@ -189,7 +189,7 @@ DESIGN.md       design system source of truth
 | [Testing](docs/testing.md) | Unit and instrumented test suites, device QA checklist, known gaps |
 | [Benchmarks](docs/benchmarks.md) | Device measurement template and capture commands |
 | [Licenses](docs/licenses.md) | GPL-3.0, bundled OFL fonts, Apache-2.0 components |
-| [Releases](docs/releases/v1.0.0.md) | Release notes for v1.0.0, including known limits |
+| [Releases](docs/releases/v1.1.0.md) | Release notes for v1.1.0, including known limits |
 
 ## Roadmap at a glance
 
@@ -198,7 +198,8 @@ DESIGN.md       design system source of truth
 | **v0.1** | Scan core, Room index, Home dashboard, permission flow, design system |
 | **v0.2** | Explore browse/search, category & folder details, app-wide Basket, Trash + Undo, History ledger, fixed storage bar |
 | **v0.3** | Thumbnails, video frames, preview, sorting, savings estimates, default output folder, basket Archive separated from Trash |
-| **v1.0** (now) | Clean hub (suggestions, duplicates, similar photos, WhatsApp files, App caches), Explore Map treemap, photo/audio/video compression with jobs, period ZIP archives, Archives viewer + extraction, protected folders, recent guard, retention, theme/wallpaper colors, sound effects, live index refresh, animations and logo in the app |
+| **v1.0** | Clean hub (suggestions, duplicates, similar photos, WhatsApp files, App caches), Explore Map treemap, photo/audio/video compression with jobs, period ZIP archives, Archives viewer + extraction, protected folders, recent guard, retention, theme/wallpaper colors, sound effects, live index refresh, animations and logo in the app |
+| **v1.1** (now) | Better burst/lookalike grouping (dHash + pHash), sharpness where detail should be + lighting + resolution scoring, named keeper reason, chosen/not-chosen visuals, **Blurry photos** review, richer previews. No face/closed-eye or aesthetic scoring |
 
 Details and acceptance notes: [`docs/roadmap.md`](docs/roadmap.md).
 

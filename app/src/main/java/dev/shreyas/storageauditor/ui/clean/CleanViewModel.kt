@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.shreyas.storageauditor.clean.AnalysisProgress
 import dev.shreyas.storageauditor.clean.AnalysisResult
+import dev.shreyas.storageauditor.clean.BlurryPhoto
+import dev.shreyas.storageauditor.clean.BlurLevel
 import dev.shreyas.storageauditor.clean.CleanAnalyzer
 import dev.shreyas.storageauditor.clean.CleanRepository
 import dev.shreyas.storageauditor.clean.DuplicateGroup
@@ -37,6 +39,7 @@ data class CleanUiState(
     val suggestions: List<SuggestionSummary> = emptyList(),
     val duplicateGroups: List<DuplicateGroup> = emptyList(),
     val similarGroups: List<SimilarGroup> = emptyList(),
+    val blurryPhotos: List<BlurryPhoto> = emptyList(),
     val analysisAt: Long = 0,
     val analyzing: Boolean = false,
     val analysisProgress: AnalysisProgress? = null,
@@ -48,6 +51,9 @@ data class CleanUiState(
     val duplicateBytes: Long get() = duplicateGroups.sumOf { it.reclaimable }
     val similarPhotos: Int get() = similarGroups.sumOf { it.photos.size }
     val similarBytes: Long get() = similarGroups.sumOf { it.reclaimable }
+    val veryBlurryPhotos: List<BlurryPhoto> get() = blurryPhotos.filter { it.blur == BlurLevel.VERY_BLURRY }
+    val veryBlurryBytes: Long get() = veryBlurryPhotos.sumOf { it.file.alloc }
+    val softPhotos: Int get() = blurryPhotos.count { it.blur == BlurLevel.SOFT }
     val suggestionBytes: Long get() = suggestions.sumOf { it.bytes }
     val suggestionCount: Int get() = suggestions.sumOf { it.count }
 }
@@ -91,8 +97,9 @@ class CleanViewModel(application: Application) : AndroidViewModel(application) {
                     val suggestions = repository.suggestions(rootPath = root)
                     val duplicates = analyzer.loadDuplicateGroups()
                     val similar = analyzer.loadSimilarGroups()
+                    val blurry = analyzer.loadBlurryPhotos()
                     val latest = db.scanDao().latest()
-                    Loaded(suggestions, duplicates, similar, latest?.finishedAt ?: latest?.startedAt ?: 0L)
+                    Loaded(suggestions, duplicates, similar, blurry, latest?.finishedAt ?: latest?.startedAt ?: 0L)
                 }.getOrNull()
             } ?: return@launch
             _state.update {
@@ -101,8 +108,9 @@ class CleanViewModel(application: Application) : AndroidViewModel(application) {
                     suggestions = loaded.suggestions,
                     duplicateGroups = loaded.duplicates,
                     similarGroups = loaded.similar,
+                    blurryPhotos = loaded.blurry,
                     indexUpdatedAt = loaded.indexUpdatedAt,
-                    analysisAt = prefs.analysisAt,
+                    analysisAt = if (prefs.analysisVersion >= AppPreferences.ANALYSIS_VERSION) prefs.analysisAt else 0L,
                 )
             }
         }
@@ -141,15 +149,19 @@ class CleanViewModel(application: Application) : AndroidViewModel(application) {
         val suggestions: List<SuggestionSummary>,
         val duplicates: List<DuplicateGroup>,
         val similar: List<SimilarGroup>,
+        val blurry: List<BlurryPhoto>,
         val indexUpdatedAt: Long,
     )
 }
 
 private fun AnalysisResult.message(): String {
     if (error != null) return error
-    if (duplicateGroups == 0 && similarGroups == 0) return "No duplicate files or similar photos found."
+    if (duplicateGroups == 0 && similarGroups == 0 && veryBlurryPhotos == 0) {
+        return "No duplicate files, similar photos or blurry photos found."
+    }
     val parts = ArrayList<String>()
     if (duplicateGroups > 0) parts.add("$duplicateGroups duplicate ${if (duplicateGroups == 1) "group" else "groups"}")
     if (similarGroups > 0) parts.add("$similarGroups similar photo ${if (similarGroups == 1) "group" else "groups"}")
-    return "Found ${parts.joinToString(" and ")} · ${ByteFormat.format(duplicateBytes + similarBytes)} could be freed."
+    if (veryBlurryPhotos > 0) parts.add("$veryBlurryPhotos blurry ${if (veryBlurryPhotos == 1) "photo" else "photos"}")
+    return "Found ${parts.joinToString(", ")} · ${ByteFormat.format(duplicateBytes + similarBytes)} could be freed."
 }

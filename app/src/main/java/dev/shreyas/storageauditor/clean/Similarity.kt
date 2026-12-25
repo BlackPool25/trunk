@@ -3,24 +3,32 @@ package dev.shreyas.storageauditor.clean
 import kotlin.math.abs
 import kotlin.math.max
 
-/** A picture fingerprint used to group burst and lookalike photos. */
+/**
+ * A picture fingerprint used to group burst and lookalike photos. [dhash] captures gradient
+ * direction, [phash] captures low-frequency structure (DCT). Combining both reduces false
+ * matches that a single hash would make.
+ */
 data class PhotoPoint(
     val id: Long,
     val mtime: Long,
     val dhash: Long,
+    val phash: Long = 0L,
     val width: Int,
     val height: Int,
 )
 
 /**
  * Pure clustering helpers (kept free of Android classes so they can be unit tested).
- * Pictures are compared with the photos taken shortly before them: a 64-bit difference hash
- * within [maxHamming] bits and a similar aspect ratio.
+ * Photos are compared with frames taken shortly before them: a similar aspect ratio, a close
+ * dHash AND a close pHash. Bursts and retakes within [WINDOW_MS] group together.
  */
 object Similarity {
-    const val MAX_HAMMING = 8
     const val WINDOW_MS = 24L * 60 * 60 * 1000
     private const val MAX_NEIGHBORS = 40
+    const val MAX_DHASH = 10
+    const val MAX_PHASH = 12
+    private const val MAX_DHASH_LOOSE = 5
+    private const val MAX_PHASH_LOOSE = 18
 
     fun hamming(a: Long, b: Long): Int = java.lang.Long.bitCount(a xor b)
 
@@ -40,6 +48,13 @@ object Similarity {
         return hash
     }
 
+    /** True when two photos look like frames of the same moment. */
+    fun isLookalike(a: PhotoPoint, b: PhotoPoint): Boolean {
+        val dh = hamming(a.dhash, b.dhash)
+        val ph = hamming(a.phash, b.phash)
+        return (dh <= MAX_DHASH && ph <= MAX_PHASH) || (dh <= MAX_DHASH_LOOSE && ph <= MAX_PHASH_LOOSE)
+    }
+
     private fun aspectClose(a: PhotoPoint, b: PhotoPoint): Boolean {
         if (a.width <= 0 || a.height <= 0 || b.width <= 0 || b.height <= 0) return true
         val ratioA = a.width.toDouble() / a.height
@@ -49,12 +64,11 @@ object Similarity {
 
     /**
      * Returns clusters (lists of indices into [points]) of two or more lookalike photos.
-     * Sorted so the clusters with the most reclaimable bytes come first.
+     * Each cluster is sorted oldest first.
      */
     fun cluster(
         points: List<PhotoPoint>,
         windowMs: Long = WINDOW_MS,
-        maxHamming: Int = MAX_HAMMING,
         maxNeighbors: Int = MAX_NEIGHBORS,
     ): List<List<Int>> {
         if (points.size < 2) return emptyList()
@@ -84,11 +98,8 @@ object Similarity {
             while (back >= 0 && checked < maxNeighbors) {
                 val j = order[back]
                 val pj = points[j]
-                val gap = pi.mtime - pj.mtime
-                if (gap > windowMs) break
-                if (aspectClose(pi, pj) && hamming(pi.dhash, pj.dhash) <= maxHamming) {
-                    union(i, j)
-                }
+                if (pi.mtime - pj.mtime > windowMs) break
+                if (aspectClose(pi, pj) && isLookalike(pi, pj)) union(i, j)
                 back--
                 checked++
             }

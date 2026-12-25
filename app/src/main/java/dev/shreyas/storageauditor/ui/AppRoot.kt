@@ -73,6 +73,7 @@ import dev.shreyas.storageauditor.ui.browser.BrowserTarget
 import dev.shreyas.storageauditor.ui.clean.CleanRoute
 import dev.shreyas.storageauditor.ui.clean.CompressKind
 import dev.shreyas.storageauditor.ui.clean.CompressSelectRoute
+import dev.shreyas.storageauditor.ui.clean.BlurryRoute
 import dev.shreyas.storageauditor.ui.clean.DuplicatesRoute
 import dev.shreyas.storageauditor.ui.clean.PeriodArchiveRoute
 import dev.shreyas.storageauditor.ui.clean.SimilarPhotosRoute
@@ -95,6 +96,7 @@ private sealed interface DetailScreen {
     data class Suggestion(val kind: SuggestionKind) : DetailScreen
     data object Duplicates : DetailScreen
     data object SimilarPhotos : DetailScreen
+    data object BlurryPhotos : DetailScreen
     data object WhatsApp : DetailScreen
     data object PeriodArchive : DetailScreen
     data class Job(val id: Long?) : DetailScreen
@@ -224,6 +226,7 @@ private fun MainTabs() {
                     is DetailScreen.Suggestion -> SuggestionReviewRoute(kind = key.kind, onBack = { pop() })
                     DetailScreen.Duplicates -> DuplicatesRoute(onBack = { pop() })
                     DetailScreen.SimilarPhotos -> SimilarPhotosRoute(onBack = { pop() })
+                    DetailScreen.BlurryPhotos -> BlurryRoute(onBack = { pop() })
                     DetailScreen.WhatsApp -> WhatsAppRoute(onBack = { pop() })
                     DetailScreen.PeriodArchive -> PeriodArchiveRoute(
                         onBack = { pop() },
@@ -274,6 +277,7 @@ private fun MainTabs() {
                             onOpenSuggestion = { push(DetailScreen.Suggestion(it)) },
                             onOpenDuplicates = { push(DetailScreen.Duplicates) },
                             onOpenSimilar = { push(DetailScreen.SimilarPhotos) },
+                            onOpenBlurry = { push(DetailScreen.BlurryPhotos) },
                             onOpenWhatsApp = { push(DetailScreen.WhatsApp) },
                             onOpenPeriodArchive = { push(DetailScreen.PeriodArchive) },
                             onOpenArchives = { push(DetailScreen.Archives) },

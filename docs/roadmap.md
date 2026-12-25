@@ -1,8 +1,8 @@
 # Roadmap
 
-Trunk 1.0 ships the complete planned toolkit. Everything listed under **Available now** is implemented in `v1.0.0`; the sections after it are honest limits and ideas that are *not* built.
+Trunk 1.1 ships the complete planned toolkit plus smarter photo cleanup. Everything listed under **Available now** is implemented in `v1.1.0`; the sections after it are honest limits and ideas that are *not* built.
 
-## Available now — v1.0.0
+## Available now — v1.1.0
 
 ### Find and understand
 - **Scanning:** metadata-only parallel walk (`Os.lstat` once per entry), read-error safety, symlink skipping, exclusions for system-reserved folders and the app's own directory; cancellable scans; persistent Room/SQLite index with per-directory reconciliation and bottom-up folder rollups.
@@ -16,7 +16,8 @@ Trunk 1.0 ships the complete planned toolkit. Everything listed under **Availabl
 ### Clean
 - **Clean hub:** instant suggestions (Large files 100 MB+, Old WhatsApp media 6+ months, Leftover installers 30+ days, Thumbnail caches, Empty folders, Zero-byte files) each with count, size and a review list; analysis card; tools.
 - **Duplicate files:** size → 64 KiB head/tail SHA-256 → full SHA-256 (cached by size and mtime). One **Kept** copy per group; other copies ticked for Trash; change keeper, untick extra copies, Keep all.
-- **Similar photos:** 64-bit difference hash + Laplacian sharpness for images, clustered within a day and similar aspect; sharpest suggested as keeper; Keep this instead, extra ticks, Keep all.
+- **Similar & burst photos:** combined 64-bit **dHash** (gradient) and **pHash** (DCT structure), similar aspect, 24-hour window. Every photo is analysed at a fixed 256 px size: **focus** = 55% best-region tile Laplacian variance + 25% global Laplacian variance + 20% Tenengrad Sobel energy; **exposure** = brightness, clipping and contrast; plus resolution and bits-per-pixel detail. Composite quality picks the keeper and names the reason (*Sharpest of the group*, *Best exposed*, *Highest resolution*, *Best overall*). Tiles show megapixels, sharpness %, lighting and quality, with Kept/Trash borders and blur badges; preview shows the same metrics; Keep this instead, extra ticks, Keep all.
+- **Blurry photos:** part of the same check; **Very blurry** (focus < 0.27) and **Soft** (< 0.40), blurriest first. Very blurry photos are pre-ticked except recent-guard files; soft ones unticked; low-contrast scenes, tiny images and screenshots skipped; each row shows sharpness % and lighting; Undo like everywhere.
 - **WhatsApp files:** by-folder and by-month breakdowns, Sent / Statuses / Thumbnails filters, protected chat-backup card, paged selection.
 - **App caches:** optional Usage Access lists launchable apps by cache size with data size; **App info** opens system settings for manual clearing. Trunk cannot clear other apps' caches and does not try.
 - **Review lists:** smart pre-selection with recent-file guard and recent badges, Select all / Clear, Move-to-Trash confirmation, Undo snackbar, background re-index.
@@ -40,14 +41,15 @@ Trunk 1.0 ships the complete planned toolkit. Everything listed under **Availabl
 
 ## Known limits (not built)
 
-- **No physical-device verification yet:** 69 JVM unit tests pass and the release build is verified, but connected tests, UI QA at 200% font scale, real encoders and benchmarks still need a phone run.
+- **No physical-device verification yet:** 79 JVM unit tests pass and the release build is verified, but connected tests, UI QA at 200% font scale, real encoders, blur thresholds on a real photo library and benchmarks still need a phone run.
+- **Photo picking has no face, closed-eye or aesthetic scoring:** it uses sharpness, lighting, resolution and detail; no ML models are bundled.
 - **No foreground service:** jobs run inside the app process. Keep Trunk open for very large video batches; there is no pause/resume, only Cancel. Interrupted jobs are marked failed on next launch.
 - **Video:** only H.264/AAC MP4 output; HDR detection relies on color-transfer/standard metadata (10-bit SDR not separately detected); Fit-under offers 16 MB and 50 MB, no custom size entry.
 - **Photos:** HEIC/HEIF and GIF are not re-encoded; only JPEG and PNG. Screenshots in PNG use lossless WebP.
 - **Audio:** only 16-bit 16 kHz–192 kHz mono/stereo PCM WAV; no MP3/Opus re-encoding by design.
 - **Uninstalled-app leftovers** are not detected because `Android/data` and `Android/obb` are excluded from scans.
 - **No cloud/cross-device, no scheduling/background guardians, no CSV/JSON export, no 7z/zstd, no password archives.** Removable volumes are out of scope.
-- **Instrumented tests** compile but have not run on hardware; Room schema is version 1 (no migration needed since 0.3.1).
+- **Instrumented tests** compile but have not run on hardware; Room schema is version 2 (1 → 2 drops and rebuilds `image_signatures`; files, hashes, Trash, jobs and archives are preserved).
 
 ## Ideas after 1.0
 

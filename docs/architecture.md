@@ -55,7 +55,7 @@ flowchart TB
     Repo --> DVM
 ```
 
-The diagram shows the scan core; v1.0 wires it to the full UI. **Home** reads dashboard aggregates and starts scans. **Explore** pages files and draws the treemap from folder rollups. **Clean** runs `CleanAnalyzer` (content hashes and photo fingerprints stored in `hashes` and `image_signatures`), `CleanRepository` (instant suggestions) and `JobRunner`, which drives `PhotoCompressor`, `FlacEncoder`, `VideoCompressor` (Media3 Transformer) and `ArchiveManager`. **History** shows Trash, the reclaim ledger, archives, jobs and scans. `IndexRefresher` schedules background scans when Trunk returns to the foreground and the index is stale; `ScanCoordinator` publishes shared `scanning`, `progress` and `dataVersion` flows so every open screen refreshes when a scan finishes.
+The diagram shows the scan core; v1.0 wires it to the full UI. **Home** reads dashboard aggregates and starts scans. **Explore** pages files and draws the treemap from folder rollups. **Clean** runs `CleanAnalyzer` (content hashes and photo fingerprints/quality scores stored in `hashes` and `image_signatures`; see `PhotoHash` and `PhotoQuality`), `CleanRepository` (instant suggestions) and `JobRunner`, which drives `PhotoCompressor`, `FlacEncoder`, `VideoCompressor` (Media3 Transformer) and `ArchiveManager`. **History** shows Trash, the reclaim ledger, archives, jobs and scans. `IndexRefresher` schedules background scans when Trunk returns to the foreground and the index is stale; `ScanCoordinator` publishes shared `scanning`, `progress` and `dataVersion` flows so every open screen refreshes when a scan finishes.
 
 ## Scan pipeline
 
@@ -363,7 +363,7 @@ app/src/main/java/dev/shreyas/storageauditor/
   data/         StatsRepository, SelectionBasket, AppPreferences
   data/db/      Entities, FolderEntity, FileEntity, AggregateRows, FolderDao, FileDao, CleanDao,
                 JobDao, ArchiveDao, ScanDao, TrashDao, ReclaimDao, AppDatabase
-  clean/        CleanAnalyzer, Similarity, CleanModels, CleanRepository
+  clean/        CleanAnalyzer, Similarity, PhotoQuality, PhotoHash, CleanModels, CleanRepository
   archive/      ArchiveManager, Periods, PeriodGrouping, OutputFolders
   jobs/         JobRunner, PhotoCompressor, FlacEncoder, VideoCompressor, VideoPresets
   trash/        TrashManager

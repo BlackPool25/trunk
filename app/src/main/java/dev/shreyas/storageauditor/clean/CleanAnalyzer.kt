@@ -20,6 +20,8 @@ import java.security.MessageDigest
 import kotlin.coroutines.coroutineContext
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.min
 
 /** Local analysis: duplicate content hashes and picture fingerprints. Nothing leaves the device. */
 class CleanAnalyzer(private val db: AppDatabase) {
@@ -31,6 +33,11 @@ class CleanAnalyzer(private val db: AppDatabase) {
 
     suspend fun loadSimilarGroups(): List<SimilarGroup> = withContext(Dispatchers.IO) {
         buildSimilarGroups(dao.signedImages())
+    }
+
+    /** Photos the focus score rates as soft or very blurry, blurriest first. */
+    suspend fun loadBlurryPhotos(): List<BlurryPhoto> = withContext(Dispatchers.IO) {
+        buildBlurryPhotos(dao.signedImages())
     }
 
     /**
@@ -56,12 +63,15 @@ class CleanAnalyzer(private val db: AppDatabase) {
         } catch (error: Exception) {
             errors.add(error.message ?: "Photo comparison failed")
         }
+        val blurry = buildBlurryPhotos(dao.signedImages())
         AnalysisResult(
             duplicates = duplicates.sumOf { it.files.size },
             duplicateGroups = duplicates.size,
             duplicateBytes = duplicates.sumOf { it.reclaimable },
             similarGroups = similar.size,
             similarBytes = similar.sumOf { it.reclaimable },
+            blurryPhotos = blurry.size,
+            veryBlurryPhotos = blurry.count { it.blur == BlurLevel.VERY_BLURRY },
             error = errors.firstOrNull(),
         )
     }
@@ -180,47 +190,49 @@ class CleanAnalyzer(private val db: AppDatabase) {
             inSampleSize = sampleSize(width, height, SIGNATURE_DECODE_PX)
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        val bitmap = BitmapFactory.decodeFile(file.path, options) ?: return null
-        var small: Bitmap? = null
+        val decoded = BitmapFactory.decodeFile(file.path, options) ?: return null
+        var working: Bitmap? = null
         try {
-            small = Bitmap.createScaledBitmap(bitmap, 9, 8, true)
-            val gridPixels = IntArray(72)
-            small.getPixels(gridPixels, 0, 9, 0, 0, 9, 8)
-            val grid = IntArray(72) { luma(gridPixels[it]) }
-            val dHash = Similarity.dHash(grid)
-
-            val w = bitmap.width
-            val h = bitmap.height
-            val pixels = IntArray(w * h)
-            bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
-            val gray = IntArray(w * h) { luma(pixels[it]) }
-            var sum = 0.0
-            var sumSq = 0.0
-            var count = 0
-            for (y in 1 until h - 1) {
-                for (x in 1 until w - 1) {
-                    val i = y * w + x
-                    val lap = (gray[i - w] + gray[i + w] + gray[i - 1] + gray[i + 1] - 4 * gray[i]).toDouble()
-                    sum += lap
-                    sumSq += lap * lap
-                    count++
-                }
+            // Fixed working resolution so focus/exposure scores are comparable between photos.
+            val longEdge = max(decoded.width, decoded.height).coerceAtLeast(1)
+            val scale = ANALYSIS_LONG_EDGE.toFloat() / longEdge.toFloat()
+            val targetW = (decoded.width * scale).roundToInt().coerceAtLeast(8)
+            val targetH = (decoded.height * scale).roundToInt().coerceAtLeast(8)
+            working = if (decoded.width == targetW && decoded.height == targetH) {
+                decoded
+            } else {
+                Bitmap.createScaledBitmap(decoded, targetW, targetH, true)
             }
-            val mean = if (count > 0) sum / count else 0.0
-            val variance = if (count > 0) (sumSq / count - mean * mean).coerceAtLeast(0.0) else 0.0
+            val w = working.width
+            val h = working.height
+            val pixels = IntArray(w * h)
+            working.getPixels(pixels, 0, w, 0, 0, w, h)
+            val gray = IntArray(w * h) { luma(pixels[it]) }
+
+            val dHash = PhotoHash.dHashFromGray(gray, w, h)
+            val pHash = PhotoHash.pHashFromLuma(PhotoHash.luma32(gray, w, h))
+            val metrics = PhotoQuality.analyze(gray, w, h)
+            val resolution = PhotoQuality.resolutionScore(width, height)
+            val detail = PhotoQuality.detailScore(file.size, width, height)
+            val quality = PhotoQuality.qualityScore(metrics.focus, metrics.exposure, resolution, detail)
             return ImageSignatureEntity(
                 fileId = file.id,
                 size = file.size,
                 mtime = file.mtime,
                 dhash = dHash,
-                sharpness = variance,
+                phash = pHash,
+                sharpness = metrics.focus,
+                globalSharpness = metrics.globalFocus,
+                exposure = metrics.exposure,
+                contrast = metrics.contrast,
+                quality = quality,
                 width = width,
                 height = height,
                 scanBatch = System.currentTimeMillis(),
             )
         } finally {
-            if (small != null && small !== bitmap) small.recycle()
-            bitmap.recycle()
+            if (working != null && working !== decoded) working.recycle()
+            decoded.recycle()
         }
     }
 
@@ -239,25 +251,65 @@ class CleanAnalyzer(private val db: AppDatabase) {
 
     private fun buildSimilarGroups(rows: List<SignatureFileRow>): List<SimilarGroup> {
         if (rows.size < 2) return emptyList()
-        val points = rows.map { PhotoPoint(it.id, it.mtime, it.dhash, it.width, it.height) }
+        val points = rows.map { PhotoPoint(it.id, it.mtime, it.dhash, it.phash, it.width, it.height) }
         val byId = rows.associateBy { it.id }
         return Similarity.cluster(points).mapNotNull { indices ->
             val photos = indices.mapNotNull { byId[points[it].id] }.map { row ->
-                SimilarPhoto(row.toBrowseRow(), row.sharpness, row.width, row.height)
+                SimilarPhoto(
+                    file = row.toBrowseRow(),
+                    focus = row.sharpness,
+                    exposure = row.exposure,
+                    quality = row.quality,
+                    width = row.width,
+                    height = row.height,
+                    blur = PhotoQuality.blurLevel(row.sharpness, row.contrast),
+                )
             }.sortedWith(
-                compareByDescending<SimilarPhoto> { it.sharpness }
+                compareByDescending<SimilarPhoto> { it.quality }
+                    .thenByDescending { it.focus }
                     .thenByDescending { it.width.toLong() * it.height }
                     .thenByDescending { it.file.size }
                     .thenBy { it.file.mtime }
                     .thenBy { it.file.id },
             )
-            if (photos.size < 2) null else SimilarGroup(
+            if (photos.size < 2) return@mapNotNull null
+            val keeper = photos.first()
+            val others = photos.drop(1)
+            val secondFocus = others.maxOf { it.focus }
+            val secondExposure = others.maxOf { it.exposure }
+            val ownPixels = keeper.width.toLong() * keeper.height
+            val secondPixels = others.maxOf { it.width.toLong() * it.height }
+            val reason = when {
+                keeper.focus > secondFocus + FOCUS_MARGIN -> "Sharpest of the group"
+                keeper.exposure > secondExposure + EXPOSURE_MARGIN -> "Best exposed"
+                ownPixels > secondPixels -> "Highest resolution"
+                else -> "Best overall"
+            }
+            SimilarGroup(
                 key = "sim:${photos.minOf { it.file.id }}",
                 photos = photos,
-                keepId = photos.first().file.id,
+                keepId = keeper.file.id,
+                keeperReason = reason,
             )
         }.sortedByDescending { it.reclaimable }
     }
+
+    private fun buildBlurryPhotos(rows: List<SignatureFileRow>): List<BlurryPhoto> = rows.mapNotNull { row ->
+        val blur = PhotoQuality.blurLevel(row.sharpness, row.contrast)
+        if (blur == BlurLevel.SHARP) return@mapNotNull null
+        val name = row.name.lowercase()
+        if (name.contains("screenshot") || name.contains("screen_shot") || name.contains("screen-shot")) return@mapNotNull null
+        if (min(row.width, row.height) < MIN_BLUR_EDGE) return@mapNotNull null
+        BlurryPhoto(
+            file = row.toBrowseRow(),
+            focus = row.sharpness,
+            exposure = row.exposure,
+            quality = row.quality,
+            blur = blur,
+            width = row.width,
+            height = row.height,
+        )
+    }.sortedWith(compareBy<BlurryPhoto> { it.focus }.thenByDescending { it.file.alloc }.thenBy { it.file.path })
 
     private fun luma(pixel: Int): Int {
         val r = (pixel shr 16) and 0xFF
@@ -317,7 +369,11 @@ class CleanAnalyzer(private val db: AppDatabase) {
     companion object {
         const val HEAD_LEN = 65_536L
         private const val FULL_BUFFER = 256 * 1024
-        private const val SIGNATURE_DECODE_PX = 160
+        private const val SIGNATURE_DECODE_PX = 320
+        private const val ANALYSIS_LONG_EDGE = 256
+        private const val MIN_BLUR_EDGE = 480
+        private const val FOCUS_MARGIN = 0.005
+        private const val EXPOSURE_MARGIN = 0.005
         private const val MAX_SIZE_BUCKETS = 80
     }
 }

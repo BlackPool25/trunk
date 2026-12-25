@@ -35,7 +35,12 @@ data class SignatureFileRow(
     val mtime: Long,
     val category: Category,
     val dhash: Long,
+    val phash: Long,
     val sharpness: Double,
+    @ColumnInfo(name = "global_sharpness") val globalSharpness: Double,
+    val exposure: Double,
+    val contrast: Double,
+    val quality: Double,
     val width: Int,
     val height: Int,
 )
@@ -113,7 +118,8 @@ interface CleanDao {
     suspend fun upsertSignature(signature: ImageSignatureEntity)
 
     @Query(
-        "SELECT f.id, f.name, f.path, f.size, f.alloc, f.mtime, f.category, s.dhash, s.sharpness, s.width, s.height " +
+        "SELECT f.id, f.name, f.path, f.size, f.alloc, f.mtime, f.category, s.dhash, s.phash, s.sharpness, " +
+            "s.global_sharpness, s.exposure, s.contrast, s.quality, s.width, s.height " +
             "FROM image_signatures s JOIN files f ON f.id = s.file_id " +
             "WHERE s.size = f.size AND s.mtime = f.mtime ORDER BY f.mtime ASC, f.id ASC",
     )

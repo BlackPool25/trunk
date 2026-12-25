@@ -53,8 +53,20 @@ data class ImageSignatureEntity(
     @PrimaryKey @ColumnInfo(name = "file_id") val fileId: Long,
     val size: Long,
     val mtime: Long,
+    /** 64-bit difference hash (gradient direction). */
     val dhash: Long,
+    /** 64-bit DCT perceptual hash (low-frequency structure). */
+    val phash: Long = 0,
+    /** 0..1 focus score: sharpness where the picture is meant to be sharp. */
     val sharpness: Double,
+    @ColumnInfo(name = "global_sharpness") val globalSharpness: Double = 0.0,
+    /** 0..1 exposure quality. */
+    val exposure: Double = 0.0,
+    /** Luminance standard deviation / 255. */
+    val contrast: Double = 0.0,
+    /** 0..100 composite quality used to rank frames in a similar group. */
+    val quality: Double = 0.0,
+    /** Pixel dimensions from the file header (before sampling). */
     val width: Int,
     val height: Int,
     @ColumnInfo(name = "scan_batch") val scanBatch: Long,

@@ -22,19 +22,40 @@ data class DuplicateGroup(
 
 data class SimilarPhoto(
     val file: BrowseFileRow,
-    val sharpness: Double,
+    /** 0..1 focus score: sharpness where the picture is meant to be sharp. */
+    val focus: Double,
+    /** 0..1 exposure quality. */
+    val exposure: Double,
+    /** 0..100 composite quality used to rank the group. */
+    val quality: Double,
     val width: Int,
     val height: Int,
-)
+    val blur: BlurLevel,
+) {
+    val megapixels: Double get() = width.toLong() * height / 1_000_000.0
+}
 
 data class SimilarGroup(
     val key: String,
+    /** Sorted best first; the first photo is the suggested keeper ([keepId]). */
     val photos: List<SimilarPhoto>,
-    /** Best guess from sharpness (then resolution), first in [photos]. */
     val keepId: Long,
+    /** Short plain-language reason the suggested keeper won, e.g. "Sharpest of the group". */
+    val keeperReason: String,
 ) {
     val reclaimable: Long get() = photos.filter { it.file.id != keepId }.sumOf { it.file.alloc }
 }
+
+/** A photo flagged as soft or blurry by the focus score. */
+data class BlurryPhoto(
+    val file: BrowseFileRow,
+    val focus: Double,
+    val exposure: Double,
+    val quality: Double,
+    val blur: BlurLevel,
+    val width: Int,
+    val height: Int,
+)
 
 enum class AnalysisStage { DUPLICATES, PHOTOS }
 
@@ -51,5 +72,7 @@ data class AnalysisResult(
     val duplicateBytes: Long = 0,
     val similarGroups: Int = 0,
     val similarBytes: Long = 0,
+    val blurryPhotos: Int = 0,
+    val veryBlurryPhotos: Int = 0,
     val error: String? = null,
 )

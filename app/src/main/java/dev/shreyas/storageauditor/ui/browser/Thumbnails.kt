@@ -208,6 +208,7 @@ fun PreviewDialog(
     onAction: () -> Unit,
     onDismiss: () -> Unit,
     actionEnabled: Boolean = true,
+    extraDetails: List<Pair<String, String>> = emptyList(),
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -270,6 +271,7 @@ fun PreviewDialog(
                 DetailLine("On disk", ByteFormat.format(file.alloc))
                 DetailLine("Modified", if (file.mtime > 0) formatDay(file.mtime) else "Unknown")
                 DetailLine("Type", categoryLabel(file.category))
+                extraDetails.forEach { (label, value) -> DetailLine(label, value) }
                 meta?.dimensions?.let { DetailLine("Dimensions", it) }
                 meta?.durationMs?.takeIf { it > 0 }?.let { DetailLine("Duration", formatDuration(it)) }
                 if (estimate != null) {

@@ -74,8 +74,9 @@ class DatabaseTest {
         val sqlite = db.openHelper.writableDatabase
         sqlite.execSQL("INSERT INTO hashes (file_id, algo, size, mtime) VALUES ($fileId, 1, 10, 1000)")
         sqlite.execSQL(
-            "INSERT INTO image_signatures (file_id, size, mtime, dhash, sharpness, width, height, scan_batch) " +
-                "VALUES ($fileId, 10, 1000, 42, 1.5, 10, 10, 1)",
+            "INSERT INTO image_signatures (file_id, size, mtime, dhash, phash, sharpness, global_sharpness, " +
+                "exposure, contrast, quality, width, height, scan_batch) " +
+                "VALUES ($fileId, 10, 1000, 42, 7, 0.62, 0.5, 0.8, 0.2, 71.5, 10, 10, 1)",
         )
         db.folderDao().deleteById(folderId)
         assertEquals(0, db.fileDao().count())

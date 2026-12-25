@@ -59,6 +59,7 @@ fun CleanRoute(
     onOpenSuggestion: (SuggestionKind) -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenSimilar: () -> Unit,
+    onOpenBlurry: () -> Unit,
     onOpenWhatsApp: () -> Unit,
     onOpenPeriodArchive: () -> Unit,
     onOpenArchives: () -> Unit,
@@ -75,6 +76,7 @@ fun CleanRoute(
         onOpenSuggestion = onOpenSuggestion,
         onOpenDuplicates = onOpenDuplicates,
         onOpenSimilar = onOpenSimilar,
+        onOpenBlurry = onOpenBlurry,
         onOpenWhatsApp = onOpenWhatsApp,
         onOpenPeriodArchive = onOpenPeriodArchive,
         onOpenArchives = onOpenArchives,
@@ -95,6 +97,7 @@ fun CleanScreen(
     onOpenSuggestion: (SuggestionKind) -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenSimilar: () -> Unit,
+    onOpenBlurry: () -> Unit,
     onOpenWhatsApp: () -> Unit,
     onOpenPeriodArchive: () -> Unit,
     onOpenArchives: () -> Unit,
@@ -149,6 +152,7 @@ fun CleanScreen(
                 onCancelAnalysis = onCancelAnalysis,
                 onOpenDuplicates = onOpenDuplicates,
                 onOpenSimilar = onOpenSimilar,
+                onOpenBlurry = onOpenBlurry,
             )
         }
         if (state.suggestions.any { it.count > 0 }) {
@@ -169,7 +173,7 @@ fun CleanScreen(
                             Text("No quick cleanups found", style = typography.titleMedium, color = scheme.onSurface)
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "Trunk didn’t find large files, old WhatsApp media, leftover installers, thumbnail caches, empty folders or zero-byte files. Run the check above for duplicates and similar photos.",
+                                "Trunk didn’t find large files, old WhatsApp media, leftover installers, thumbnail caches, empty folders or zero-byte files. Run the check above for duplicates, similar and blurry photos.",
                                 style = typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -334,6 +338,7 @@ private fun AnalysisCard(
     onCancelAnalysis: () -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenSimilar: () -> Unit,
+    onOpenBlurry: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -344,10 +349,10 @@ private fun AnalysisCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(18.dp)) {
-            Text("Duplicates & similar photos", style = typography.titleLarge, color = scheme.onSurface)
+            Text("Photo & duplicate check", style = typography.titleLarge, color = scheme.onSurface)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Compares file contents for exact copies and picture fingerprints for lookalike shots. Runs on this phone only.",
+                "Finds exact copies by content hash, lookalike and burst photos by fingerprint, and rates every photo for sharpness and lighting — all on this phone.",
                 style = typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )
@@ -406,7 +411,7 @@ private fun AnalysisCard(
                     colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                 ) {
                     Text(
-                        if (state.analysisAt > 0 || state.duplicateGroups.isNotEmpty() || state.similarGroups.isNotEmpty()) "Check again" else "Find duplicates & similar photos",
+                        if (state.analysisAt > 0 || state.duplicateGroups.isNotEmpty() || state.similarGroups.isNotEmpty() || state.blurryPhotos.isNotEmpty()) "Check again" else "Check photos & duplicates",
                         style = typography.labelLarge,
                     )
                 }
@@ -425,6 +430,20 @@ private fun AnalysisCard(
                     title = "Similar photos",
                     detail = "${state.similarGroups.size} ${if (state.similarGroups.size == 1) "group" else "groups"} · ${state.similarPhotos} photos · ${ByteFormat.format(state.similarBytes)} freeable",
                     onClick = onOpenSimilar,
+                )
+            }
+            if (state.blurryPhotos.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                val very = state.veryBlurryPhotos.size
+                val soft = state.softPhotos
+                ResultRow(
+                    title = "Blurry photos",
+                    detail = buildString {
+                        append("$very very blurry")
+                        if (soft > 0) append(" · $soft soft")
+                        if (state.veryBlurryBytes > 0) append(" · ${ByteFormat.format(state.veryBlurryBytes)} freeable")
+                    },
+                    onClick = onOpenBlurry,
                 )
             }
         }

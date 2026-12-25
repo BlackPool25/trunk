@@ -64,9 +64,13 @@ class AppPreferences(context: Context) {
     var analysisAt: Long
         get() = prefs.getLong(KEY_ANALYSIS_AT, 0L)
         set(value) {
-            prefs.edit().putLong(KEY_ANALYSIS_AT, value).apply()
+            prefs.edit().putLong(KEY_ANALYSIS_AT, value).putInt(KEY_ANALYSIS_VERSION, ANALYSIS_VERSION).apply()
             bump()
         }
+
+    /** Signature algorithm version; older caches are treated as stale and re-checked. */
+    val analysisVersion: Int
+        get() = prefs.getInt(KEY_ANALYSIS_VERSION, 0)
 
     /** Folders the user protected from Trash (normalized absolute paths). */
     val protectedFolders: Set<String>
@@ -106,6 +110,8 @@ class AppPreferences(context: Context) {
         const val KEY_DYNAMIC_COLORS = "dynamic_colors"
         const val KEY_SOUND = "sound_feedback"
         const val KEY_ANALYSIS_AT = "analysis_at"
+        const val KEY_ANALYSIS_VERSION = "analysis_version"
+        const val ANALYSIS_VERSION = 2
         const val KEY_PROTECTED = "protected_folders"
 
         /** Bumped whenever preferences change so the theme can react immediately. */

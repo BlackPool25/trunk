@@ -2,6 +2,7 @@ package dev.shreyas.storageauditor.ui.clean
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.shreyas.storageauditor.R
+import dev.shreyas.storageauditor.clean.BlurLevel
+import dev.shreyas.storageauditor.clean.PhotoQuality
 import dev.shreyas.storageauditor.clean.SimilarPhoto
 import dev.shreyas.storageauditor.data.AppPreferences
 import dev.shreyas.storageauditor.data.db.BrowseFileRow
@@ -159,7 +162,7 @@ fun SimilarPhotosScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            "Lookalike and burst photos taken within a day of each other, grouped by picture fingerprint. The app suggests the sharpest as the keeper, but any photo can be kept instead. Swipe a group sideways, tap a photo to preview, and tick extra photos to move to Trash.",
+                            "Lookalike and burst photos taken within a day of each other, grouped by a combined gradient (dHash) and structure (pHash) fingerprint. Every frame is rated for sharpness where detail should be, lighting and resolution; the best-scoring one is labelled Kept with the reason it won. Keep any other photo instead, tap a photo to preview it, and tick extras to move to Trash.",
                             style = typography.bodyMedium,
                             color = scheme.onSurfaceVariant,
                             modifier = Modifier.padding(18.dp),
@@ -220,6 +223,7 @@ fun SimilarPhotosScreen(
             preview = null
         } else {
             val isKeeper = group.keepId == file.id
+            val photo = group.group.photos.firstOrNull { it.file.id == file.id }
             PreviewDialog(
                 file = file.toBrowserFile(),
                 actionLabel = if (isKeeper) "Kept photo" else "Keep this photo instead",
@@ -227,6 +231,12 @@ fun SimilarPhotosScreen(
                 actionEnabled = !isKeeper,
                 onAction = { onSetKeeper(group.group.key, file.id) },
                 onDismiss = { preview = null },
+                extraDetails = if (photo == null) emptyList() else listOf(
+                    "Sharpness" to "${(photo.focus * 100).toInt()}% · ${PhotoQuality.blurLabelText(photo.blur)}",
+                    "Lighting" to "${PhotoQuality.lightingLabel(photo.exposure)} (${(photo.exposure * 100).toInt()}%)",
+                    "Quality score" to "${photo.quality.toInt()}/100 · ${PhotoQuality.qualityLabel(photo.quality)}",
+                    "Kept copy" to if (isKeeper) "Yes — ${group.group.keeperReason.lowercase()}" else "No — suggested keeper is another frame",
+                ),
             )
         }
     }
@@ -271,9 +281,15 @@ private fun SimilarGroupCard(
                         color = scheme.onSurface,
                     )
                     Text(
-                        if (state.keepingAll) "Keeping every photo" else "Keep 1 · free ${ByteFormat.format(state.reclaimable)}",
+                        if (state.keepingAll) {
+                            "Keeping every photo"
+                        } else {
+                            "Kept: ${state.group.keeperReason.lowercase()} · moving ${state.selectedIds.size} · frees ${ByteFormat.format(state.reclaimable)}"
+                        },
                         style = typography.bodySmall,
                         color = scheme.primary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 TextButton(onClick = onKeepAll, enabled = enabled && !state.keepingAll, contentPadding = PaddingValues(horizontal = 10.dp)) {
@@ -291,6 +307,7 @@ private fun SimilarGroupCard(
                     SimilarPhotoTile(
                         photo = photo,
                         keeper = keeper,
+                        keeperReason = state.group.keeperReason,
                         selectedForTrash = selectedForTrash,
                         enabled = enabled,
                         onSetKeeper = { onSetKeeper(photo.file.id) },
@@ -307,6 +324,7 @@ private fun SimilarGroupCard(
 private fun SimilarPhotoTile(
     photo: SimilarPhoto,
     keeper: Boolean,
+    keeperReason: String,
     selectedForTrash: Boolean,
     enabled: Boolean,
     onSetKeeper: () -> Unit,
@@ -315,17 +333,23 @@ private fun SimilarPhotoTile(
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    Column(Modifier.width(152.dp)) {
+    val borderColor = when {
+        keeper -> scheme.primary
+        selectedForTrash -> scheme.error.copy(alpha = 0.85f)
+        else -> scheme.outline.copy(alpha = 0.6f)
+    }
+    Column(Modifier.width(156.dp)) {
         Box(
             modifier = Modifier
-                .size(152.dp)
+                .size(156.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(scheme.surfaceVariant)
+                .border(2.dp, borderColor, RoundedCornerShape(20.dp))
                 .clickable(enabled = enabled, onClickLabel = "Preview ${photo.file.name}", onClick = onPreview),
         ) {
             FileThumbnail(
                 file = photo.file.toBrowserFile(),
-                sizeDp = 152.dp,
+                sizeDp = 156.dp,
                 px = 360,
             )
             if (keeper) {
@@ -344,6 +368,20 @@ private fun SimilarPhotoTile(
                     }
                 }
             } else {
+                if (photo.blur != BlurLevel.SHARP) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (photo.blur == BlurLevel.VERY_BLURRY) scheme.error else scheme.surface.copy(alpha = 0.92f),
+                        modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                    ) {
+                        Text(
+                            photo.blur.label,
+                            style = typography.labelSmall,
+                            color = if (photo.blur == BlurLevel.VERY_BLURRY) scheme.onError else scheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                        )
+                    }
+                }
                 Surface(
                     shape = CircleShape,
                     color = scheme.surface.copy(alpha = 0.92f),
@@ -373,12 +411,19 @@ private fun SimilarPhotoTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        Text(
+            "Sharp ${(photo.focus * 100).toInt()}% · ${PhotoQuality.lightingLabel(photo.exposure)} · ${photo.quality.toInt()}/100",
+            style = typography.bodySmall,
+            color = scheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (keeper) {
             Text(
-                "Sharpest · suggested keeper",
+                "Kept · ${keeperReason.lowercase()}",
                 style = typography.labelSmall,
                 color = scheme.primary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
             )
