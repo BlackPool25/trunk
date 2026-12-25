@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="Trunk — Storage, accounted for." width="100%">
+  <img src="docs/assets/banner.png" alt="Trunk — Storage, accounted for." width="100%">
 </p>
 
 <p align="center">
@@ -123,10 +123,10 @@ Trunk uses **Calm Grove**: warm sage paper, deep pine action, clay for reclaimab
 - **Voice:** sentence case, verb-first buttons, numbers first, no "Oops", no exclamation marks, no "junk" or "boost". Errors say what failed and the next step; destructive actions state the consequence instead of asking "Are you sure?".
 
 <p>
-  <img src="docs/assets/icon.svg" alt="Trunk app icon" width="96">
+  <img src="docs/assets/icon.png" alt="Trunk app icon" width="112">
 </p>
 
-Brand artwork lives in [`docs/assets/`](docs/assets/).
+**Logo:** three fanned keepsake cards — mint and clay behind a sage-cream card with a negative-space T, mint folded corner and flat pine offset shadows. Brand artwork lives in [`docs/assets/`](docs/assets/).
 
 ## Privacy and safety
 

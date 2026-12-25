@@ -16,7 +16,7 @@ Visual direction: **Calm Grove**.
 
 A quiet, well-kept storage instrument: warm sage-paper surfaces, deep pine for action, clay for the reclaimable moment, soft rounded geometry and precise mono figures. It should feel like a trusted ledger for your phone — calm, legible, honest — never like a "booster" or a junk-sweeper.
 
-**Signature:** the rounded **treemap** ("the Trunk map", arrives with Explore) and the **segmented storage bar** anchored by the large tabular free-space figure. One hero per screen; lists, filters and navigation stay familiar.
+**Signature mark:** three fanned keepsake cards — mint and clay cards behind a sage-cream card with a negative-space T, a mint folded corner and flat pine offset shadows. **Signature UI:** the rounded **treemap** ("the Trunk map", arrives with Explore) and the **segmented storage bar** anchored by the large tabular free-space figure. One hero per screen; lists, filters and navigation stay familiar.
 
 **Voice:** plain, concrete, numbers-first, honest.
 - Sentence case; verb-first buttons (`Scan storage`, `Move to Trash`, `Purge 4.2 GB`).
