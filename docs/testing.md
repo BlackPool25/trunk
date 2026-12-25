@@ -73,3 +73,7 @@ Run on a physical phone with USB debugging on, Android 11–16:
 - No on-device visual confirmation of 200% font scale, landscape, or TalkBack behavior yet.
 - Instrumented tests have not been executed on hardware.
 
+
+## Release signing (maintainer notes)
+
+The prebuilt releases are signed with a local release key kept outside the repository (`~/.config/trunk-release/trunk-release.jks`, password file alongside it, both chmod 600). Build `:app:assembleRelease`, zipalign with build-tools 36.0.0, then `apksigner sign` with that keystore; never commit the keystore or passwords. Keep the same key for all future releases so installed builds upgrade in place. Certificate SHA-256 for v0.1.0: `e3468ced3182dec8beda10ab5caf08b9c3eb7aaee04715bfbd4803e23819215f`.

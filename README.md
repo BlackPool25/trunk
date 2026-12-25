@@ -50,6 +50,12 @@ Trunk takes the opposite approach:
 
 ## Install
 
+### Download the APK
+
+Grab the latest pre-release APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v0.1.0: [`trunk-0.1.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v0.1.0/trunk-0.1.0.apk) (2.5 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
+
+### Build from source
+
 **Requirements:** Android 11 (API 30) through Android 16 (API 36), arm64 or x86_64 device. Building requires JDK 17+ (21 tested) and the Android SDK with platform `android-37.2` and build-tools `36.0.0` (the Gradle wrapper fetches Gradle 9.6.0 and AGP 9.5.3 itself).
 
 ```bash
@@ -60,7 +66,7 @@ cd trunk
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-# Minified release build (unsigned; sign with your own keystore to install as a release)
+# Release build (signed locally with your own keystore; see docs/testing.md)
 ./gradlew :app:assembleRelease
 ```
 

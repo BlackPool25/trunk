@@ -9,3 +9,7 @@ captures/
 *.jks
 .DS_Store
 .kotlin/
+dist/
+artifacts/
+*.jks
+*.keystore
