@@ -19,7 +19,8 @@ data class FileClass(
 )
 
 object Classifier {
-    private val WHATSAPP_MEDIA_ROOT = Regex("^Android/media/(com\\.whatsapp(?:\\.w4b)?)/[^/]+/Media/(.*)$")
+    private val MSGSTORE_BACKUP = Regex("^msgstore(-\\d{4}-\\d{2}-\\d{2}\\.\\d+)?\\.db\\.crypt\\d*$")
+    private val WHATSAPP_MEDIA_ROOT = Regex("^Android/media/(com\\.whatsapp(?:\\.w4b)?)/(?:WhatsApp|WhatsApp Business)/Media/(.*)$")
     private val LEGACY_ROOTS = listOf("WhatsApp/Media/", "WhatsApp Business/Media/")
 
     fun classify(
@@ -70,7 +71,7 @@ object Classifier {
     private fun isWhatsAppBackup(relative: String, name: String): Boolean {
         val wrapped = "/$relative/"
         val inDatabases = wrapped.contains("/WhatsApp/Databases/") || wrapped.contains("/WhatsApp Business/Databases/")
-        val msgstoreCrypt = name.startsWith("msgstore") && name.contains(".crypt")
+        val msgstoreCrypt = MSGSTORE_BACKUP.matches(name)
         return inDatabases || msgstoreCrypt
     }
 

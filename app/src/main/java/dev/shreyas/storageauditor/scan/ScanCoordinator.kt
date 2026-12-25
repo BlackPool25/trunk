@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 class ScanCoordinator(
     private val db: AppDatabase,
@@ -26,10 +27,16 @@ class ScanCoordinator(
     },
     private val limits: BatchLimits = BatchLimits(),
     private val now: () -> Long = System::currentTimeMillis,
+    private val appPackage: String? = null,
 ) {
     private val _progress = MutableStateFlow<ScanProgress?>(null)
     val progress: StateFlow<ScanProgress?> = _progress.asStateFlow()
     private val mutex = Mutex()
+    private val rootNormalized = SafePaths.normalize(root)
+    private val excluded: (String) -> Boolean = { relativePath ->
+        SafePaths.isExcludedRelative(relativePath) ||
+            (appPackage != null && SafePaths.isOwnAppDir(relativePath, appPackage))
+    }
 
     suspend fun scan(): ScanResult {
         check(mutex.tryLock()) { "A scan is already running" }
@@ -45,10 +52,7 @@ class ScanCoordinator(
         _progress.value = ScanProgress(ScanPhase.ENUMERATING)
         val scanId = db.scanDao().insert(ScanEntity(startedAt = startedAt, workers = workers))
         val writer = ScanDatabaseWriter(db)
-        val rootNormalized = SafePaths.normalize(root)
         val folderIds = HashMap<String, Long>()
-        folderIds[rootNormalized] = writer.ensureRoot(rootNormalized, rootNormalized.substringAfterLast('/').ifEmpty { rootNormalized })
-
         var counters = ScanDatabaseWriter.WriteCounters()
         var dirsDone = 0
         var filesSeen = 0
@@ -80,9 +84,16 @@ class ScanCoordinator(
         }
 
         try {
-            val walker = ScanWalker(statProvider, rootNormalized, workers)
+            folderIds[rootNormalized] = writer.ensureRoot(
+                rootNormalized,
+                rootNormalized.substringAfterLast('/').ifEmpty { rootNormalized },
+            )
+            val walker = ScanWalker(statProvider, rootNormalized, workers, excluded)
             withContext(Dispatchers.IO) {
                 walker.snapshots().buffer(32).collect { snapshot ->
+                    if (snapshot.parentPath == null && snapshot.readError) {
+                        throw IOException("Storage is not readable. Check All Files Access.")
+                    }
                     batch.add(snapshot)
                     batchFiles += snapshot.files.size
                     dirsDone++
@@ -153,7 +164,7 @@ class ScanCoordinator(
 
     private suspend fun finishIncomplete(scanId: Long, startedAt: Long, dirsDone: Int) {
         val finishedAt = now()
-        val (freeBytes, totalStorage) = runCatching { freeSpaceProvider(SafePaths.normalize(root)) }.getOrDefault(0L to 0L)
+        val (freeBytes, totalStorage) = runCatching { freeSpaceProvider(rootNormalized) }.getOrDefault(0L to 0L)
         val totalFiles = runCatching { db.fileDao().count() }.getOrDefault(0)
         val totalBytes = runCatching { db.fileDao().totalAlloc() }.getOrDefault(0L)
         runCatching {

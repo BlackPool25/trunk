@@ -45,7 +45,7 @@ interface FolderDao {
     @Query("SELECT id, alloc, own_alloc, file_count, direct_file_count, child_dir_count FROM folders")
     suspend fun statsRows(): List<FolderStatsRow>
 
-    @Query("SELECT * FROM folders ORDER BY alloc DESC, path ASC LIMIT :limit")
+    @Query("SELECT * FROM folders WHERE parent_id IS NOT NULL ORDER BY alloc DESC, path ASC LIMIT :limit")
     fun observeTopFolders(limit: Int): Flow<List<FolderEntity>>
 
     @Query("SELECT COALESCE(SUM(alloc), 0) FROM folders WHERE id = :id")

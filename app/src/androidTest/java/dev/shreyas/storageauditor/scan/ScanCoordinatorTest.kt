@@ -22,12 +22,13 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class ScanCoordinatorTest {
+    private lateinit var context: Context
     private lateinit var db: AppDatabase
     private lateinit var root: File
     private lateinit var coordinator: ScanCoordinator
 
     @Before fun setUp() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        context = ApplicationProvider.getApplicationContext<Context>()
         db = AppDatabase.buildInMemory(context)
         root = File(context.cacheDir, "scan-test-${UUID.randomUUID()}").apply { mkdirs() }
         coordinator = newCoordinator(AndroidStatProvider())
@@ -45,6 +46,7 @@ class ScanCoordinatorTest {
         workers = 3,
         freeSpaceProvider = { 100L to 200L },
         limits = limits,
+        appPackage = context.packageName,
     )
 
     private fun seed(relative: String, bytes: Int) {
@@ -119,6 +121,36 @@ class ScanCoordinatorTest {
         assertEquals(2, db.fileDao().count())
         val rootFolder = db.folderDao().findByPath(root.absolutePath)!!
         assertEquals(db.fileDao().totalAlloc(), rootFolder.alloc)
+    }
+
+    @Test fun ownAppDirectoryIsExcludedFromScan() = runBlocking {
+        seed("Android/media/${context.packageName}/.trash/trashed.bin", 50)
+        seed("Android/media/com.example.other/cache/item.bin", 20)
+        val result = coordinator.scan()
+        assertTrue(result.complete)
+        assertEquals(1, result.stats.filesInserted)
+        val rootFolder = db.folderDao().findByPath(root.absolutePath)!!
+        val names = db.fileDao().existingInFolder(rootFolder.id).map { it.name }
+        assertTrue(names.none { it == "trashed.bin" })
+        val allPaths = root.walkTopDown().filter { it.isFile }.map { it.name }.toList()
+        assertTrue(allPaths.contains("trashed.bin"))
+    }
+
+    @Test fun unreadableRootFailsScanAndMarksIncomplete() = runBlocking {
+        val missing = File(context.cacheDir, "missing-${UUID.randomUUID()}").absolutePath
+        val missingCoordinator = ScanCoordinator(
+            db = db,
+            statProvider = AndroidStatProvider(),
+            root = missing,
+            workers = 2,
+            freeSpaceProvider = { 0L to 0L },
+            appPackage = context.packageName,
+        )
+        val result = missingCoordinator.scan()
+        assertFalse(result.complete)
+        assertTrue(result.error?.contains("not readable") == true)
+        val latest = db.scanDao().latest()!!
+        assertFalse(latest.complete)
     }
 
     @Test fun cancelledScanIsMarkedIncompleteAndKeepsWrittenRows() = runBlocking {

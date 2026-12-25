@@ -139,6 +139,29 @@ class ScanDatabaseWriterTest {
         assertEquals(setOf("/r"), ids.keys)
     }
 
+    @Test fun rootAndChildInSeparateBatchesResolveFolderIds() = runBlocking {
+        val rootId = writer.ensureRoot("/r", "r")
+        val ids = mutableMapOf("/r" to rootId)
+        val first = writer.writeBatch(
+            listOf(snapshot("/r", null, "r", listOf(scanned("a.jpg", 4096)), listOf("DCIM"))),
+            ids,
+        )
+        val second = writer.writeBatch(
+            listOf(snapshot("/r/DCIM", "/r", "DCIM", listOf(scanned("p.jpg", 2048, Category.IMAGE)))),
+            ids,
+        )
+        assertEquals(1, first.foldersInserted)
+        assertEquals(1, second.filesInserted)
+        assertEquals(2, ids.size)
+        assertEquals(2, writer.rollup())
+        val dcim = db.folderDao().findByPath("/r/DCIM")!!
+        assertEquals(rootId, dcim.parentId)
+        assertEquals(2048L, dcim.alloc)
+        val root = db.folderDao().findByPath("/r")!!
+        assertEquals(6144L, root.alloc)
+        assertEquals(2, root.fileCount)
+    }
+
     @Test fun readErrorSnapshotLeavesRowsUntouched() = runBlocking {
         val (rootId, _) = seedTree()
         val ids = mutableMapOf("/r" to rootId)

@@ -90,6 +90,16 @@ class ClassifierTest {
         val rootDb = classify("msgstore.db.crypt15")
         assertEquals(ProtectedKind.WHATSAPP_BACKUP, rootDb.protectedKind)
         assertEquals(Source.WHATSAPP_BACKUP, rootDb.source)
+        assertEquals(
+            ProtectedKind.WHATSAPP_BACKUP,
+            classify("Android/media/com.whatsapp.w4b/WhatsApp Business/Databases/msgstore.db.crypt14").protectedKind,
+        )
+    }
+
+    @Test fun `unrelated crypt files are not mistaken for backups`() {
+        assertEquals(ProtectedKind.NONE, classify("Download/notes.crypt").protectedKind)
+        assertEquals(ProtectedKind.NONE, classify("Download/msgstore_notes.txt").protectedKind)
+        assertEquals(ProtectedKind.NONE, classify("Documents/msgstore-guide.crypt.txt").protectedKind)
     }
 
     @Test fun `non whatsapp lookalikes stay other`() {

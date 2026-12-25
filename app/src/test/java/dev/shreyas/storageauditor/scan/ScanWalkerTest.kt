@@ -1,8 +1,10 @@
 package dev.shreyas.storageauditor.scan
 
 import dev.shreyas.storageauditor.core.SafePaths
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -21,7 +23,7 @@ class ScanWalkerTest {
     }
 
     private fun walk(provider: StatProvider = LocalFileStatProvider(), excluded: (String) -> Boolean = { SafePaths.isExcludedRelative(it) }): List<DirSnapshot> =
-        runBlocking { ScanWalker(provider, tmp.root.absolutePath, workers = 3, excluded = excluded).snapshots().toList() }
+        runBlocking(Dispatchers.Default) { ScanWalker(provider, tmp.root.absolutePath, workers = 3, excluded = excluded).snapshots().toList() }
 
     @Test fun `walk emits one snapshot per directory parent before child`() {
         file("a/one.txt"); file("a/sub/two.txt"); file("b/three.txt")
@@ -94,6 +96,25 @@ class ScanWalkerTest {
     @Test fun `default workers is between three and eight`() {
         val workers = ScanWalker.defaultWorkers()
         assertTrue(workers in 3..8)
+    }
+
+    @Test fun `unresolved entries are recorded instead of dropped`() {
+        file("real.jpg"); file("busy.jpg")
+        val fake = FakeStatProvider(LocalFileStatProvider()).apply { lstatMissingSuffixes.add("busy.jpg") }
+        val root = walk(fake).first { it.parentPath == null }
+        assertEquals(listOf("real.jpg"), root.files.map { it.entry.name })
+        assertEquals(setOf("busy.jpg"), root.unresolvedNames)
+    }
+
+    @Test fun `wide tree with blocked consumer does not deadlock`() {
+        repeat(320) { index -> file("dir%03d/child.txt".format(index)) }
+        val snapshots = runBlocking(Dispatchers.Default) {
+            withTimeout(20_000) {
+                ScanWalker(LocalFileStatProvider(), tmp.root.absolutePath, workers = 3).snapshots().toList()
+            }
+        }
+        assertEquals(321, snapshots.size)
+        assertEquals(320, snapshots.count { it.parentPath != null })
     }
 
     @Test fun `missing root yields readError root snapshot`() {

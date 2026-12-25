@@ -101,15 +101,15 @@ class DatabaseTest {
     }
 
     @Test fun observeTopFoldersOrdersByAllocDesc() = runBlocking {
+        val rootId = db.folderDao().insert(FolderEntity(path = "/r", name = "r", alloc = 560))
         db.folderDao().insertAll(
             listOf(
-                FolderEntity(path = "/r", name = "r", alloc = 50),
-                FolderEntity(path = "/r/big", name = "big", parentId = 1, alloc = 500),
-                FolderEntity(path = "/r/small", name = "small", parentId = 1, alloc = 10),
+                FolderEntity(path = "/r/big", name = "big", parentId = rootId, alloc = 500),
+                FolderEntity(path = "/r/small", name = "small", parentId = rootId, alloc = 10),
             ),
         )
         val top = db.folderDao().observeTopFolders(2).first()
-        assertEquals(listOf("big", "r"), top.map { it.name })
+        assertEquals(listOf("big", "small"), top.map { it.name })
     }
 
     @Test fun reclaimTotalFreedSumsBytes() = runBlocking {

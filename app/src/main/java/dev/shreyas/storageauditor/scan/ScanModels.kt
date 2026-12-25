@@ -22,4 +22,6 @@ data class DirSnapshot(
     val files: List<ScannedFile>,
     val subdirs: List<String>,
     val readError: Boolean = false,
+    /** Names listed by the directory but whose lstat failed or raced; never deleted on their behalf. */
+    val unresolvedNames: Set<String> = emptySet(),
 )

@@ -176,6 +176,8 @@ class ScanDatabaseWriter(private val db: AppDatabase) {
         size = size,
         alloc = alloc,
         mtimeMs = mtime,
+        ctimeMs = ctime,
+        inode = inode,
         category = category,
         source = source,
         subSource = subSource,

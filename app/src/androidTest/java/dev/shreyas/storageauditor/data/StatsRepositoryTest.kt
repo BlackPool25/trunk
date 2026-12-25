@@ -43,9 +43,9 @@ class StatsRepositoryTest {
     )
 
     @Test fun exposesAggregatesLatestScanAndFreedTotals() = runBlocking {
-        val big = db.folderDao().insert(FolderEntity(path = "/r/Big", name = "Big", alloc = 300))
-        val small = db.folderDao().insert(FolderEntity(path = "/r/Small", name = "Small", alloc = 100))
-        db.folderDao().insert(FolderEntity(path = "/r", name = "r", alloc = 400))
+        val rootId = db.folderDao().insert(FolderEntity(path = "/r", name = "r", alloc = 400))
+        val big = db.folderDao().insert(FolderEntity(path = "/r/Big", name = "Big", parentId = rootId, alloc = 300))
+        val small = db.folderDao().insert(FolderEntity(path = "/r/Small", name = "Small", parentId = rootId, alloc = 100))
         db.fileDao().insertAll(
             listOf(
                 file(big, "/r/Big/a.jpg", 200, Category.IMAGE),
@@ -60,7 +60,7 @@ class StatsRepositoryTest {
         assertEquals(300L, categories.getValue(Category.IMAGE).alloc)
         assertEquals(2, categories.getValue(Category.IMAGE).count)
         assertEquals(100L, categories.getValue(Category.VIDEO).alloc)
-        assertEquals(listOf("r", "Big"), repo.observeTopFolders(2).first().map { it.name })
+        assertEquals(listOf("Big", "Small"), repo.observeTopFolders(2).first().map { it.name })
         assertEquals(3, repo.observeLatestScan().first()!!.files)
         assertEquals(400L, repo.observeTotalAlloc().first())
         assertEquals(128L, repo.observeTotalFreed().first())

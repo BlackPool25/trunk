@@ -33,6 +33,7 @@ class LocalFileStatProvider : StatProvider {
 class FakeStatProvider(private val delegate: StatProvider) : StatProvider {
     val symlinkSuffixes = mutableSetOf<String>()
     val unreadableDirSuffixes = mutableSetOf<String>()
+    val lstatMissingSuffixes = mutableSetOf<String>()
     var lstatCalls = 0
 
     override fun list(dirPath: String): List<String>? {
@@ -42,6 +43,7 @@ class FakeStatProvider(private val delegate: StatProvider) : StatProvider {
 
     override fun lstat(path: String): RawStat? {
         lstatCalls++
+        if (lstatMissingSuffixes.any { path.endsWith(it) }) return null
         if (symlinkSuffixes.any { path.endsWith(it) }) {
             return RawStat(0, 0, 0, 0, 0, 1, isDir = false, isRegularFile = false, isSymlink = true)
         }

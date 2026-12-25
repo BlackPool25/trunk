@@ -19,6 +19,8 @@ interface StatProvider {
 
 fun allocFromStat(stBlocks: Long, size: Long): Long = when {
     stBlocks > 0L -> stBlocks * 512L
+    // shortcut: FUSE occasionally reports zero blocks for non-sparse files; fall back to a
+    // 4 KB-rounded apparent size. Upgrade if a reliable allocated-bytes path becomes available.
     size <= 0L -> 0L
     else -> ((size + 4095L) / 4096L) * 4096L
 }

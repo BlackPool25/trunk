@@ -15,19 +15,23 @@ class DirReconcilerTest {
         size: Long = 100,
         alloc: Long = 4096,
         mtime: Long = 1_000,
+        ctime: Long = mtime,
+        inode: Long = 0,
         category: Category = Category.OTHER,
         source: Source = Source.OTHER,
         subSource: SubSource = SubSource.NONE,
         compressible: Boolean = false,
         protectedKind: ProtectedKind = ProtectedKind.NONE,
         month: Int = 202603,
-    ) = ExistingFile(id, name, size, alloc, mtime, category, source, subSource, compressible, protectedKind, month)
+    ) = ExistingFile(id, name, size, alloc, mtime, ctime, inode, category, source, subSource, compressible, protectedKind, month)
 
     private fun scanned(
         name: String,
         size: Long = 100,
         alloc: Long = 4096,
         mtime: Long = 1_000,
+        ctime: Long = mtime,
+        inode: Long = 0,
         category: Category = Category.OTHER,
         source: Source = Source.OTHER,
         subSource: SubSource = SubSource.NONE,
@@ -35,12 +39,17 @@ class DirReconcilerTest {
         protectedKind: ProtectedKind = ProtectedKind.NONE,
         month: Int = 202603,
     ) = ScannedFile(
-        DirEntry(name, dev.shreyas.storageauditor.model.EntryKind.FILE, size, alloc, mtime, mtime, 0, 1),
+        DirEntry(name, dev.shreyas.storageauditor.model.EntryKind.FILE, size, alloc, mtime, ctime, inode, 1),
         FileClass(category, "bin", source, subSource, compressible, protectedKind, month),
     )
 
-    private fun snapshot(name: String, files: List<ScannedFile> = emptyList(), subdirs: List<String> = emptyList(), readError: Boolean = false) =
-        DirSnapshot("/r/$name", "/r", name, files, subdirs, readError)
+    private fun snapshot(
+        name: String,
+        files: List<ScannedFile> = emptyList(),
+        subdirs: List<String> = emptyList(),
+        readError: Boolean = false,
+        unresolvedNames: Set<String> = emptySet(),
+    ) = DirSnapshot("/r/$name", "/r", name, files, subdirs, readError, unresolvedNames)
 
     @Test fun `new files and subdirs are inserts`() {
         val diff = DirReconciler.diff(emptyList(), emptyList(), snapshot("r", listOf(scanned("a.jpg", category = Category.IMAGE)), listOf("DCIM")))
@@ -104,6 +113,32 @@ class DirReconcilerTest {
         )
         assertEquals(listOf("New"), diff.insertSubdirs)
         assertEquals(listOf(10L), diff.deleteSubdirIds)
+    }
+
+    @Test fun `unresolved names and subdirs are not deleted`() {
+        val diff = DirReconciler.diff(
+            listOf(existing(1, "busy.jpg"), existing(2, "gone.jpg")),
+            listOf(FolderRef(3, "BusyDir"), FolderRef(4, "GoneDir")),
+            snapshot("r", files = emptyList(), subdirs = emptyList(), unresolvedNames = setOf("busy.jpg", "BusyDir")),
+        )
+        assertEquals(listOf(2L), diff.deleteFileIds)
+        assertEquals(listOf(4L), diff.deleteSubdirIds)
+        assertTrue(diff.inserts.isEmpty() && diff.updates.isEmpty())
+    }
+
+    @Test fun `inode or ctime change updates even when size and mtime match`() {
+        val byInode = DirReconciler.diff(
+            listOf(existing(5, "a.jpg", inode = 1)),
+            emptyList(),
+            snapshot("r", listOf(scanned("a.jpg", inode = 2))),
+        )
+        assertEquals(1, byInode.updates.size)
+        val byCtime = DirReconciler.diff(
+            listOf(existing(5, "a.jpg", ctime = 1_000)),
+            emptyList(),
+            snapshot("r", listOf(scanned("a.jpg", ctime = 2_000))),
+        )
+        assertEquals(1, byCtime.updates.size)
     }
 
     @Test fun `read error snapshot deletes nothing and inserts nothing`() {

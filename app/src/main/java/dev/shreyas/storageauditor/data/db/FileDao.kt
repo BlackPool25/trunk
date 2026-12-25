@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface FileDao {
     @Query(
-        "SELECT id, name, size, alloc, mtime, inode, category, source, sub_source, compressible, " +
+        "SELECT id, name, size, alloc, mtime, ctime, inode, category, source, sub_source, compressible, " +
             "protected_kind, month FROM files WHERE folder_id = :folderId",
     )
     suspend fun existingInFolder(folderId: Long): List<ExistingFileRow>

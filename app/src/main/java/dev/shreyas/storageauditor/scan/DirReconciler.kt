@@ -11,6 +11,8 @@ data class ExistingFile(
     val size: Long,
     val alloc: Long,
     val mtimeMs: Long,
+    val ctimeMs: Long,
+    val inode: Long,
     val category: Category,
     val source: Source,
     val subSource: SubSource,
@@ -41,6 +43,7 @@ object DirReconciler {
     ): DirDiff {
         if (snapshot.readError) return EMPTY
 
+        val unresolved = snapshot.unresolvedNames
         val existingFilesByName = existingFiles.associateBy { it.name }
         val scannedNames = HashSet<String>(snapshot.files.size)
         val inserts = ArrayList<ScannedFile>()
@@ -55,12 +58,16 @@ object DirReconciler {
                 updates.add(FileUpdate(existing.id, scanned))
             }
         }
-        val deleteFileIds = existingFiles.filter { it.name !in scannedNames }.map { it.id }
+        val deleteFileIds = existingFiles
+            .filter { it.name !in scannedNames && it.name !in unresolved }
+            .map { it.id }
 
         val existingSubdirsByName = existingSubdirs.associateBy { it.name }
         val scannedSubdirs = snapshot.subdirs.toHashSet()
         val insertSubdirs = snapshot.subdirs.filter { it !in existingSubdirsByName }
-        val deleteSubdirIds = existingSubdirs.filter { it.name !in scannedSubdirs }.map { it.id }
+        val deleteSubdirIds = existingSubdirs
+            .filter { it.name !in scannedSubdirs && it.name !in unresolved }
+            .map { it.id }
 
         return DirDiff(inserts, updates, deleteFileIds, insertSubdirs, deleteSubdirIds)
     }
@@ -71,6 +78,8 @@ object DirReconciler {
         return existing.size != entry.size ||
             existing.alloc != entry.alloc ||
             existing.mtimeMs != entry.mtimeMs ||
+            existing.ctimeMs != entry.ctimeMs ||
+            existing.inode != entry.inode ||
             existing.category != fileClass.category ||
             existing.source != fileClass.source ||
             existing.subSource != fileClass.subSource ||

@@ -17,7 +17,9 @@ class ScanWalker(
     private val normalizedRoot: String = SafePaths.normalize(root)
 
     fun snapshots(): Flow<DirSnapshot> = channelFlow {
-        val work = Channel<String>(capacity = 256)
+        // Unbounded: directory paths are short strings, and workers must never block enqueueing
+        // children while they are the only consumers of the same queue.
+        val work = Channel<String>(capacity = Channel.UNLIMITED)
         val pending = AtomicInteger(1)
         work.trySend(normalizedRoot)
         repeat(workers.coerceAtLeast(1)) {
@@ -28,7 +30,7 @@ class ScanWalker(
                     for (sub in snapshot.subdirs) {
                         val childPath = if (dirPath == "/") "/$sub" else "$dirPath/$sub"
                         pending.incrementAndGet()
-                        work.send(childPath)
+                        work.trySend(childPath)
                     }
                     if (pending.decrementAndGet() == 0) work.close()
                 }
@@ -49,10 +51,15 @@ class ScanWalker(
 
         val files = ArrayList<ScannedFile>(names.size)
         val subdirs = ArrayList<String>()
+        val unresolved = HashSet<String>()
         for (childName in names) {
             val childPath = if (dirPath == "/") "/$childName" else "$dirPath/$childName"
             val relativeChild = if (relativeDir.isEmpty()) childName else "$relativeDir/$childName"
-            val stat = statProvider.lstat(childPath) ?: continue
+            val stat = statProvider.lstat(childPath)
+            if (stat == null) {
+                unresolved.add(childName)
+                continue
+            }
             if (stat.isSymlink) continue
             if (stat.isDir) {
                 if (!excluded(relativeChild)) subdirs.add(childName)
@@ -70,7 +77,7 @@ class ScanWalker(
                 files.add(ScannedFile(entry, Classifier.classify(relativeChild, childName, stat.mtimeMs)))
             }
         }
-        return DirSnapshot(dirPath, parentPath, name, files, subdirs)
+        return DirSnapshot(dirPath, parentPath, name, files, subdirs, unresolvedNames = unresolved)
     }
 
     companion object {

@@ -35,6 +35,7 @@ data class ExistingFileRow(
     val size: Long,
     val alloc: Long,
     val mtime: Long,
+    val ctime: Long,
     val inode: Long,
     val category: Category,
     val source: Source,
