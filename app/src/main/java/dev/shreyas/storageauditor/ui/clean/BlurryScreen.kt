@@ -91,6 +91,7 @@ fun BlurryScreen(
     val retentionDays = remember { AppPreferences(context).retentionDays }
     val snackbarHostState = remember { SnackbarHostState() }
     var previewPhoto by remember { mutableStateOf<BlurryPhoto?>(null) }
+    var showInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbar?.id) {
         val snackbar = state.snackbar ?: return@LaunchedEffect
@@ -137,6 +138,7 @@ fun BlurryScreen(
                     subtitle = if (state.photos.isNotEmpty()) {
                         "${state.veryBlurry.size} very blurry · ${state.softCount} soft"
                     } else null,
+                    onInfo = { showInfo = true },
                 )
             }
             if (state.busy) {
@@ -146,28 +148,6 @@ fun BlurryScreen(
                 modifier = Modifier.fillMaxSize().displayCutoutPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             ) {
-                item(key = "explain") {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = scheme.surface,
-                        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(18.dp)) {
-                            Text(
-                                "Photos whose sharpness score is low, blurriest first. Focus is measured where detail should be sharp — the clearest tiles plus overall edge strength at a fixed size — so a softly blurred background doesn’t count against a portrait. Lighting and resolution are rated too. Screenshots, tiny images and low-contrast scenes are skipped.",
-                                style = typography.bodyMedium,
-                                color = scheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                "Very blurry photos are ticked for you (unless changed in the last ${state.recentGuardDays} days); soft ones are left unticked. Scores are guidance, not a verdict — preview before removing.",
-                                style = typography.bodySmall,
-                                color = scheme.primary,
-                            )
-                        }
-                    }
-                }
                 when {
                     state.loading -> item(key = "loading") {
                         Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
@@ -247,6 +227,15 @@ fun BlurryScreen(
                 }
             }
         }
+    }
+
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "Blurry photos",
+            body = "Photos whose sharpness score is low, blurriest first. Focus is measured where detail should be sharp — the clearest tiles plus overall edge strength at a fixed size — so a softly blurred background doesn’t count against a portrait. Lighting and resolution are rated too. Screenshots, tiny images and low-contrast scenes are skipped.\n\n" +
+                "Very blurry photos are ticked for you (unless changed in the last ${state.recentGuardDays} days); soft ones are left unticked. Scores are guidance, not a verdict — preview before removing.",
+            onDismiss = { showInfo = false },
+        )
     }
 
     val preview = previewPhoto

@@ -40,7 +40,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,10 +58,11 @@ import dev.shreyas.storageauditor.core.SafePaths
 import dev.shreyas.storageauditor.core.StorageRoots
 import dev.shreyas.storageauditor.data.AppPreferences
 import dev.shreyas.storageauditor.data.db.ArchiveEntity
-import dev.shreyas.storageauditor.ui.clean.DestinationRow
+import dev.shreyas.storageauditor.ui.clean.CompactDestinationLine
 import dev.shreyas.storageauditor.ui.clean.ScreenHeader
 import dev.shreyas.storageauditor.ui.clean.SelectionActionBar
 import dev.shreyas.storageauditor.ui.clean.TrunkCheckbox
+import dev.shreyas.storageauditor.ui.clean.TrunkInfoSheet
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
@@ -116,6 +119,7 @@ fun ArchivesScreen(
     val typography = MaterialTheme.typography
     val context = LocalContext.current
     val root = remember { SafePaths.normalize(StorageRoots.primaryRoot()) }
+    var showInfo by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = scheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -127,6 +131,7 @@ fun ArchivesScreen(
                     title = "Archives",
                     onBack = onBack,
                     subtitle = if (archives.isNotEmpty()) "${archives.size} ${if (archives.size == 1) "archive" else "archives"}" else null,
+                    onInfo = { showInfo = true },
                 )
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = scheme.primary, trackColor = scheme.surfaceVariant)
@@ -166,30 +171,13 @@ fun ArchivesScreen(
                     val sourceBytes = archives.sumOf { it.sourceBytes }
                     val zipBytes = archives.sumOf { it.zipBytes }
                     val saved = (sourceBytes - zipBytes).coerceAtLeast(0)
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = scheme.surface,
-                        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(18.dp)) {
-                            Text("ARCHIVED", style = typography.labelSmall, color = scheme.onSurfaceVariant)
-                            Spacer(Modifier.height(4.dp))
-                            Text(ByteFormat.format(sourceBytes), style = typography.headlineMedium, color = scheme.onSurface)
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                "${archives.size} ${if (archives.size == 1) "ZIP takes" else "ZIPs take"} ${ByteFormat.format(zipBytes)} · ${ByteFormat.format(saved)} smaller than the originals",
-                                style = typography.bodySmall,
-                                color = scheme.primary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Tap an archive to see what’s inside, extract files, or move it to Trash. Originals that were archived are in Trash — restorable from History.",
-                                style = typography.bodySmall,
-                                color = scheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    Text(
+                        "${ByteFormat.format(sourceBytes)} → ${ByteFormat.format(zipBytes)} zipped" +
+                            if (saved > 0) " · ${ByteFormat.format(saved)} smaller than the originals" else "",
+                        style = typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 2.dp),
+                    )
                 }
                 items(archives, key = { "arc_${it.id}" }) { archive ->
                     ArchiveRow(
@@ -200,6 +188,13 @@ fun ArchivesScreen(
                 }
             }
         }
+    }
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "Archives",
+            body = "ZIPs Trunk created from the basket or with Archive by period. Tap an archive to see what's inside, extract files, or move it to Trash. Originals that were archived are in Trash — restorable from History. Space is freed when you purge Trash.",
+            onDismiss = { showInfo = false },
+        )
     }
 }
 
@@ -266,6 +261,7 @@ fun ArchiveDetailRoute(zipPath: String, onBack: () -> Unit, onOpenSettings: () -
     val retentionDays = remember { prefs.retentionDays }
     val outputFolder = prefs.defaultOutputFolder
     val snackbarHostState = remember { SnackbarHostState() }
+    var showInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbar?.id) {
         val snackbar = state.snackbar ?: return@LaunchedEffect
@@ -305,44 +301,29 @@ fun ArchiveDetailRoute(zipPath: String, onBack: () -> Unit, onOpenSettings: () -
                     subtitle = if (state.archive != null) {
                         "${CountFormat.files((state.archive?.entryCount ?: 0).toLong())} · ${ByteFormat.format(state.archive?.zipBytes ?: 0)}"
                     } else null,
+                    onInfo = { showInfo = true },
                 )
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+            CompactDestinationLine(
+                text = "Extracts to Internal storage / $outputFolder/${zipPath.substringAfterLast('/').removeSuffix(".zip")}/",
+                onChange = onOpenSettings,
+            )
             LazyColumn(
                 modifier = Modifier.fillMaxSize().displayCutoutPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             ) {
-                item(key = "dest") {
-                    Column {
-                        val archive = state.archive
-                        if (archive != null) {
-                            val saved = (archive.sourceBytes - archive.zipBytes).coerceAtLeast(0)
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(painterResource(R.drawable.ic_shield), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            "Verified ZIP · created ${dateLabel(archive.createdAt)}",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Text(
-                                            "${ByteFormat.format(archive.sourceBytes)} of files → ${ByteFormat.format(archive.zipBytes)}" + if (saved > 0) " · saved ${ByteFormat.format(saved)}" else "",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(10.dp))
-                        }
-                        DestinationRow(outputFolder = outputFolder, onOpenSettings = onOpenSettings)
+                item(key = "meta") {
+                    val archive = state.archive
+                    if (archive != null) {
+                        val saved = (archive.sourceBytes - archive.zipBytes).coerceAtLeast(0)
+                        Text(
+                            "Verified ZIP · created ${dateLabel(archive.createdAt)} · ${ByteFormat.format(archive.sourceBytes)} → ${ByteFormat.format(archive.zipBytes)}" +
+                                if (saved > 0) " · saved ${ByteFormat.format(saved)}" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 2.dp),
+                        )
                     }
                 }
                 when {
@@ -449,6 +430,15 @@ fun ArchiveDetailRoute(zipPath: String, onBack: () -> Unit, onOpenSettings: () -
                 }
             }
         }
+    }
+
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = zipPath.substringAfterLast('/'),
+            body = "Verified ZIP created by Trunk. Tap entries to choose what to extract, or extract the whole archive. Files are written to Internal storage / $outputFolder/<archive name>/ with the same relative paths they had inside the ZIP; existing files are never overwritten.\n\n" +
+                "Moving the archive to Trash keeps it restorable in History for $retentionDays days; files already extracted stay where they are.",
+            onDismiss = { showInfo = false },
+        )
     }
 
     if (state.confirmDelete) {

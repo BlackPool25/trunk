@@ -25,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,7 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -114,6 +117,7 @@ fun CleanScreen(
     val typography = MaterialTheme.typography
     val tones = LocalGroveTones.current
     val now = System.currentTimeMillis()
+    var showInfo by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding().displayCutoutPadding(),
@@ -121,13 +125,24 @@ fun CleanScreen(
     ) {
         item(key = "header") {
             Column {
-                Text("Clean", style = typography.headlineMedium, color = scheme.onBackground)
-                Text(
-                    "Review what could be freed. Nothing moves until you confirm.",
-                    style = typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Clean", style = typography.headlineMedium, color = scheme.onBackground)
+                        Text(
+                            "Review what could be freed. Nothing moves until you confirm.",
+                            style = typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { showInfo = true }) {
+                        Icon(
+                            painterResource(R.drawable.ic_info),
+                            contentDescription = "How the photo & duplicate check works",
+                            tint = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
             }
         }
         item(key = "index") {
@@ -247,6 +262,16 @@ fun CleanScreen(
             )
         }
     }
+
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "Photo & duplicate check",
+            body = "The check compares file sizes and SHA-256 hashes for exact copies, uses combined dHash + pHash fingerprints to group burst and lookalike photos taken within a day, and rates every photo at a fixed size for sharpness (best tiles, Laplacian variance, Tenengrad edges), lighting, resolution and detail.\n\n" +
+                "Similar photos keep the best-scoring frame as Kept and name the reason it won. Blurry photos lists Very blurry (pre-ticked) and Soft (unticked) shots; low-contrast scenes, tiny images and screenshots are skipped so they aren't mislabelled.\n\n" +
+                "Everything runs on this phone and is cached, so later visits are instant. Run the check again after adding photos. Space is only freed after you purge Trash.",
+            onDismiss = { showInfo = false },
+        )
+    }
 }
 
 @Composable
@@ -352,7 +377,7 @@ private fun AnalysisCard(
             Text("Photo & duplicate check", style = typography.titleLarge, color = scheme.onSurface)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Finds exact copies by content hash, lookalike and burst photos by fingerprint, and rates every photo for sharpness and lighting — all on this phone.",
+                "Finds exact copies, lookalike and blurry photos, and rates sharpness and lighting — on this phone only.",
                 style = typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )

@@ -43,10 +43,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,8 +59,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.shreyas.storageauditor.R
 import dev.shreyas.storageauditor.core.SafePaths
 import dev.shreyas.storageauditor.core.StorageRoots
+import dev.shreyas.storageauditor.data.AppPreferences
 import dev.shreyas.storageauditor.data.BasketItem
 import dev.shreyas.storageauditor.data.SelectionBasket
+import dev.shreyas.storageauditor.ui.clean.TrunkInfoSheet
 import dev.shreyas.storageauditor.ui.dashboard.categoryIcon
 import dev.shreyas.storageauditor.ui.dashboard.categoryLabel
 import dev.shreyas.storageauditor.ui.dashboard.toneFor
@@ -73,6 +78,9 @@ fun BasketSummaryBar(
     bytes: Long,
     onReview: () -> Unit,
     modifier: Modifier = Modifier,
+    onSelectAllShown: (() -> Unit)? = null,
+    onDeselectShown: (() -> Unit)? = null,
+    selectAllLabel: String = "Select all shown",
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -82,37 +90,65 @@ fun BasketSummaryBar(
         color = scheme.primaryContainer,
         border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.35f)),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                tint = scheme.onPrimaryContainer,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "$count in basket",
-                    style = typography.titleMedium,
-                    color = scheme.onPrimaryContainer,
-                )
-                Text(
-                    "${ByteFormat.format(bytes)} · tap to review",
-                    style = typography.bodySmall,
-                    color = scheme.onPrimaryContainer.copy(alpha = 0.85f),
-                )
-            }
-            Button(
-                onClick = onReview,
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier.heightIn(min = 44.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Review", style = typography.labelLarge)
+                Icon(
+                    painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    tint = scheme.onPrimaryContainer,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "$count in basket",
+                        style = typography.titleMedium,
+                        color = scheme.onPrimaryContainer,
+                    )
+                    Text(
+                        "${ByteFormat.format(bytes)} · tap to review",
+                        style = typography.bodySmall,
+                        color = scheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    )
+                }
+                Button(
+                    onClick = onReview,
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.heightIn(min = 44.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                ) {
+                    Text("Review", style = typography.labelLarge)
+                }
+            }
+            if (onSelectAllShown != null || onDeselectShown != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onSelectAllShown != null) {
+                        TextButton(
+                            onClick = onSelectAllShown,
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            modifier = Modifier.heightIn(min = 36.dp),
+                        ) {
+                            Text(selectAllLabel, style = typography.labelLarge, color = scheme.primary)
+                        }
+                    }
+                    if (onDeselectShown != null) {
+                        TextButton(
+                            onClick = onDeselectShown,
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            modifier = Modifier.heightIn(min = 36.dp),
+                        ) {
+                            Text("Deselect shown", style = typography.labelLarge, color = scheme.primary)
+                        }
+                    }
+                }
             }
         }
     }
@@ -152,6 +188,10 @@ fun BasketScreen(
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val prefs = remember { AppPreferences(context) }
+    val retentionDays = remember { prefs.retentionDays }
+    var showInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbar?.id) {
         val snackbar = state.snackbar ?: return@LaunchedEffect
@@ -242,6 +282,13 @@ fun BasketScreen(
                         Text("Clear all", style = typography.labelLarge, color = scheme.primary)
                     }
                 }
+                IconButton(onClick = { showInfo = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_info),
+                        contentDescription = "About the basket",
+                        tint = scheme.onSurfaceVariant,
+                    )
+                }
             }
             if (state.busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth(), color = scheme.primary, trackColor = scheme.surfaceVariant)
@@ -255,35 +302,21 @@ fun BasketScreen(
                 ) {
                     item(key = "intro") {
                         Surface(
-                            shape = RoundedCornerShape(24.dp),
-                            color = scheme.surface,
-                            border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = scheme.surfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         ) {
-                            Column(Modifier.padding(18.dp)) {
-                                Text(
-                                    "Everything you picked from different folders and categories waits here while you keep browsing. Nothing moves until you confirm.",
-                                    style = typography.bodyMedium,
-                                    color = scheme.onSurfaceVariant,
-                                )
-                                Spacer(Modifier.height(10.dp))
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                                 Text(
                                     "${CountFormat.files(state.items.size.toLong())} · ${ByteFormat.format(totalBytes)}",
                                     style = typography.titleMedium,
                                     color = scheme.onSurface,
                                 )
                                 if (state.estimatedSaving > 0) {
-                                    Spacer(Modifier.height(8.dp))
                                     Text(
                                         "Estimated saving if archived or compressed: ${ByteFormat.format(state.estimatedSaving)}",
-                                        style = typography.titleMedium,
+                                        style = typography.bodyMedium,
                                         color = scheme.primary,
-                                    )
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        "Estimates only, based on file type and size. Archiving runs from this basket; compression presets arrive in a later release.",
-                                        style = typography.bodySmall,
-                                        color = scheme.onSurfaceVariant,
                                     )
                                 }
                             }
@@ -380,6 +413,17 @@ fun BasketScreen(
             )
         }
         null -> Unit
+    }
+
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "Basket",
+            body = "Everything you pick from folders, categories, search and cleanup review waits here while you keep browsing — nothing moves until you confirm.\n\n" +
+                "Archive saves a verified ZIP to Internal storage / ${prefs.defaultOutputFolder}/, then moves the originals to Trash. " +
+                "Trash keeps items restorable for $retentionDays days; space is freed only when you purge Trash.\n\n" +
+                "Savings estimates are guidance based on file type and size — each job verifies its own result. Compression runs from the Compress tools on the Clean tab.",
+            onDismiss = { showInfo = false },
+        )
     }
 }
 

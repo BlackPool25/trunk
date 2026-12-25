@@ -116,9 +116,15 @@ fun CompressSelectScreen(
     val outputFolder = prefs.defaultOutputFolder
     val snackbarHostState = remember { SnackbarHostState() }
     var previewFile by remember { mutableStateOf<BrowseFileRow?>(null) }
+    var showInfo by remember { mutableStateOf(false) }
     val photos = state.kind == CompressKind.PHOTOS
     val title = if (photos) "Compress photos" else "Compress audio"
     val noun = if (photos) (if (state.selectedCount == 1) "photo" else "photos") else (if (state.selectedCount == 1) "recording" else "recordings")
+    val explanation = if (photos) {
+        "JPEG photos are re-encoded to WebP at quality 80, capped at 2560 px. PNG and screenshot images use lossless WebP. Each copy is checked for size and readability before the original moves to Trash. Photos that wouldn't get at least 3% smaller are left alone."
+    } else {
+        "WAV recordings are converted to lossless FLAC (16-bit mono or stereo). Each copy is verified for length and readability before the original moves to Trash. Other audio formats and multichannel WAV files are left alone."
+    }
 
     LaunchedEffect(state.snackbar?.id) {
         val snackbar = state.snackbar ?: return@LaunchedEffect
@@ -150,26 +156,14 @@ fun CompressSelectScreen(
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
             Column(Modifier.statusBarsPadding()) {
-                ScreenHeader(title = title, onBack = onBack)
+                ScreenHeader(title = title, onBack = onBack, onInfo = { showInfo = true })
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = scheme.primary, trackColor = scheme.surfaceVariant)
+            CompactDestinationLine(text = "Saves to Internal storage / $outputFolder/", onChange = onOpenSettings)
             LazyColumn(
                 modifier = Modifier.fillMaxSize().displayCutoutPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             ) {
-                item(key = "explain") {
-                    Column {
-                        InfoCard(
-                            if (photos) {
-                                "JPEG photos are re-encoded to WebP at quality 80, capped at 2560 px. PNG and screenshot images use lossless WebP. Each copy is checked for size and readability before the original moves to Trash. Photos that wouldn't get at least 3% smaller are left alone."
-                            } else {
-                                "WAV recordings are converted to lossless FLAC (16-bit mono or stereo). Each copy is verified for length and readability before the original moves to Trash. Other audio formats and multichannel WAV files are left alone."
-                            },
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        DestinationRow(outputFolder = outputFolder, onOpenSettings = onOpenSettings)
-                    }
-                }
                 when {
                     state.loading -> item(key = "loading") {
                         Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
@@ -242,6 +236,14 @@ fun CompressSelectScreen(
         }
     }
 
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = title,
+            body = explanation + "\n\nSmaller copies are saved in Internal storage / $outputFolder/ before originals move to Trash. Originals stay restorable for $retentionDays days; anything that can't be made smaller is skipped with a reason in the job result.",
+            onDismiss = { showInfo = false },
+        )
+    }
+
     val preview = previewFile
     if (preview != null) {
         val selected = preview.id in state.selectedIds
@@ -287,49 +289,5 @@ fun CompressSelectScreen(
                 }
             },
         )
-    }
-}
-
-@Composable
-fun InfoCard(text: String) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = scheme.surface,
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(18.dp),
-        )
-    }
-}
-
-@Composable
-fun DestinationRow(outputFolder: String, onOpenSettings: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = scheme.surfaceVariant.copy(alpha = 0.55f),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(R.drawable.ic_folder), contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Saves to", style = typography.bodySmall, color = scheme.onSurfaceVariant)
-                Text("Internal storage / $outputFolder/", style = typography.bodyMedium, color = scheme.onSurface)
-            }
-            TextButton(onClick = onOpenSettings, contentPadding = PaddingValues(horizontal = 10.dp)) {
-                Text("Change", style = typography.labelLarge, color = scheme.primary)
-            }
-        }
     }
 }

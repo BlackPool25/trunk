@@ -40,7 +40,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -104,6 +106,7 @@ fun PeriodArchiveScreen(
     val retentionDays = remember { prefs.retentionDays }
     val outputFolder = prefs.defaultOutputFolder
     val snackbarHostState = remember { SnackbarHostState() }
+    var showInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbar?.id) {
         val snackbar = state.snackbar ?: return@LaunchedEffect
@@ -135,52 +138,45 @@ fun PeriodArchiveScreen(
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
             Column(Modifier.statusBarsPadding()) {
-                ScreenHeader(title = "Archive by period", onBack = onBack)
+                ScreenHeader(title = "Archive by period", onBack = onBack, onInfo = { showInfo = true })
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = scheme.primary, trackColor = scheme.surfaceVariant)
+            CompactDestinationLine(text = "Saves to Internal storage / $outputFolder/", onChange = onOpenSettings)
             LazyColumn(
                 modifier = Modifier.fillMaxSize().displayCutoutPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             ) {
-                item(key = "explain") {
-                    Column {
-                        InfoCard(
-                            "Group files into one ZIP per time period and save them to your output folder. Each ZIP is verified (entries and sizes) before its originals move to Trash. Handy for months of documents, notes, recordings and WhatsApp documents.",
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        DestinationRow(outputFolder = outputFolder, onOpenSettings = onOpenSettings)
-                    }
-                }
-                item(key = "granularity") {
-                    Column(Modifier.padding(top = 18.dp)) {
-                        Text("Group by", style = typography.titleMedium, color = scheme.onSurface)
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        ) {
-                            PeriodGranularityChips(state.granularity, onGranularity)
+                item(key = "options") {
+                    Column(Modifier.padding(top = 4.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Group by", style = typography.titleMedium, color = scheme.onSurface, modifier = Modifier.weight(1f))
+                            OptionDropdown(
+                                label = when (state.granularity) {
+                                    PeriodGranularity.YEAR -> "Year"
+                                    PeriodGranularity.QUARTER -> "Quarter"
+                                    PeriodGranularity.MONTH -> "Month"
+                                    PeriodGranularity.CUSTOM -> "Custom"
+                                },
+                                options = listOf(
+                                    PeriodGranularity.YEAR to "Year",
+                                    PeriodGranularity.QUARTER to "Quarter",
+                                    PeriodGranularity.MONTH to "Month",
+                                ),
+                                selected = state.granularity,
+                                onSelect = onGranularity,
+                                enabled = !state.busy,
+                            )
                         }
-                    }
-                }
-                item(key = "scope") {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = scheme.surface,
-                        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.4f)),
-                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Compressible files only", style = typography.titleMedium, color = scheme.onSurface)
                                 Text(
-                                    "Text, documents, PDF, WAV and similar. Turn off to include photos, videos and everything else.",
+                                    "Text, documents, PDF, WAV and similar. Turn off to include everything.",
                                     style = typography.bodySmall,
                                     color = scheme.onSurfaceVariant,
                                 )
                             }
+                            Spacer(Modifier.width(8.dp))
                             Switch(checked = state.compressibleOnly, onCheckedChange = onCompressibleOnly, enabled = !state.busy)
                         }
                     }
@@ -269,6 +265,15 @@ fun PeriodArchiveScreen(
         }
     }
 
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "Archive by period",
+            body = "Group files into one ZIP per time period and save them to your output folder. Each ZIP is verified (entries and sizes) before its originals move to Trash. Handy for months of documents, notes, recordings and WhatsApp documents.\n\n" +
+                "Choose Year, Quarter or Month as the period. Compressible files only is on by default and covers text, documents, PDF, WAV and similar; turn it off to include photos, videos and everything else. ZIPs are named Trunk-2026.zip, Trunk-2026-Q4.zip or Trunk-2026-11.zip and saved in Internal storage / $outputFolder/. Originals stay restorable for $retentionDays days; space is freed when you purge Trash.",
+            onDismiss = { showInfo = false },
+        )
+    }
+
     if (state.confirm) {
         val count = state.selectedGroups.size
         AlertDialog(
@@ -301,25 +306,6 @@ fun PeriodArchiveScreen(
                     Text("Cancel", style = typography.labelLarge, color = scheme.primary)
                 }
             },
-        )
-    }
-}
-
-@Composable
-private fun PeriodGranularityChips(selected: PeriodGranularity, onSelect: (PeriodGranularity) -> Unit) {
-    val typography = MaterialTheme.typography
-    val options = listOf(
-        PeriodGranularity.YEAR to "Year",
-        PeriodGranularity.QUARTER to "Quarter",
-        PeriodGranularity.MONTH to "Month",
-    )
-    options.forEach { (granularity, label) ->
-        FilterChip(
-            selected = selected == granularity,
-            onClick = { onSelect(granularity) },
-            label = { Text(label, style = typography.labelLarge) },
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.padding(end = 8.dp),
         )
     }
 }

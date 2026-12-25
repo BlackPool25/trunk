@@ -117,6 +117,7 @@ fun SuggestionReviewScreen(
     val retentionDays = remember { AppPreferences(context).retentionDays }
     val snackbarHostState = remember { SnackbarHostState() }
     var previewFile by remember { mutableStateOf<BrowseFileRow?>(null) }
+    var showInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbar?.id) {
         val snackbar = state.snackbar ?: return@LaunchedEffect
@@ -167,6 +168,7 @@ fun SuggestionReviewScreen(
                     title = suggestionTitle(state.kind),
                     onBack = onBack,
                     subtitle = if (state.totalCount > 0) "${CountFormat.format(state.totalCount.toLong())} found" else null,
+                    onInfo = { showInfo = true },
                 )
             }
             if (state.busy) {
@@ -176,33 +178,6 @@ fun SuggestionReviewScreen(
                 modifier = Modifier.fillMaxSize().displayCutoutPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             ) {
-                item(key = "explain") {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = scheme.surface,
-                        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(18.dp)) {
-                            Text(
-                                suggestionExplanation(state.kind, state.recentGuardDays, retentionDays),
-                                style = typography.bodyMedium,
-                                color = scheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                when {
-                                    state.kind == SuggestionKind.LARGE_FILES -> "Nothing is pre-selected — tick only what you no longer need."
-                                    state.recentGuardDays > 0 && state.kind != SuggestionKind.EMPTY_FOLDERS ->
-                                        "Safe picks are pre-selected. Files changed in the last ${state.recentGuardDays} days stay unticked."
-                                    else -> "Everything is pre-selected — review and untick anything you want to keep."
-                                },
-                                style = typography.bodySmall,
-                                color = scheme.primary,
-                            )
-                        }
-                    }
-                }
                 if (state.loading) {
                     item(key = "loading") {
                         Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
@@ -277,6 +252,15 @@ fun SuggestionReviewScreen(
         }
     }
 
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = suggestionTitle(state.kind),
+            body = suggestionExplanation(state.kind, state.recentGuardDays, retentionDays) + "\n\n" +
+                preSelectionNote(state.kind, state.recentGuardDays),
+            onDismiss = { showInfo = false },
+        )
+    }
+
     val preview = previewFile
     if (preview != null) {
         val selected = preview.id in state.selectedFileIds
@@ -306,6 +290,13 @@ fun SuggestionReviewScreen(
 }
 
 private fun shownCount(state: ReviewUiState): Int = state.files.size + state.folders.size
+
+private fun preSelectionNote(kind: SuggestionKind, guardDays: Int): String = when {
+    kind == SuggestionKind.LARGE_FILES -> "Nothing is pre-selected — tick only what you no longer need."
+    guardDays > 0 && kind != SuggestionKind.EMPTY_FOLDERS ->
+        "Safe picks are pre-selected. Files changed in the last $guardDays days stay unticked."
+    else -> "Everything is pre-selected — review and untick anything you want to keep."
+}
 
 private fun suggestionExplanation(kind: SuggestionKind, guardDays: Int, retentionDays: Int): String = when (kind) {
     SuggestionKind.LARGE_FILES ->

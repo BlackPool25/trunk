@@ -1,8 +1,8 @@
 # Roadmap
 
-Trunk 1.1 ships the complete planned toolkit plus smarter photo cleanup. Everything listed under **Available now** is implemented in `v1.1.0`; the sections after it are honest limits and ideas that are *not* built.
+Trunk 1.2 ships the complete planned toolkit, smarter photo cleanup and content-first screens. Everything listed under **Available now** is implemented in `v1.2.0`; the sections after it are honest limits and ideas that are *not* built.
 
-## Available now — v1.1.0
+## Available now — v1.2.0
 
 ### Find and understand
 - **Scanning:** metadata-only parallel walk (`Os.lstat` once per entry), read-error safety, symlink skipping, exclusions for system-reserved folders and the app's own directory; cancellable scans; persistent Room/SQLite index with per-directory reconciliation and bottom-up folder rollups.
@@ -38,10 +38,11 @@ Trunk 1.1 ships the complete planned toolkit plus smarter photo cleanup. Everyth
 - **Trash & History:** `Android/media/<package>/.trash/` with JSONL sidecar; restore, purge, empty; configurable retention 7 / 14 / 30 / 60 days; auto-purge toggle; reclaimed ledger; Archives, recent jobs and recent scans sections.
 - **Settings:** default output folder, retention, auto-purge, recent-file guard (Off / 3 / 7 / 14 days), protected folders list, theme System / Light / Dark, wallpaper colors (Android 12+), sound effects.
 - **Design:** Calm Grove light + dark, Material 3 Expressive, bundled Bricolage Grotesque / Instrument Sans / Geist Mono, finished logo in-app and as adaptive icon, 4-tab floating pill nav, screen crossfades, animated bars/progress/checkboxes/tabs, synthesized sound pack, logo in Home, onboarding and Settings.
+- **Compact, content-first screens:** title row with ⓘ details/actions sheet; Explore keeps one search row plus a filter & sort icon (badge + removable active chips + “Show N files” sheet); category/folder sort is a heading dropdown and folder actions live in the ⓘ sheet; review screens and tools move explanations to ⓘ sheets, use one-line destination strips, a Preset row for video, a Group-by + Compressible-only row for period archives, and a WhatsApp breakdown sheet (backups remain a thin protected line); bulk Select all shown / Deselect shown lives in the contextual basket bar once files are selected; Map mode hides filter chrome.
 
 ## Known limits (not built)
 
-- **No physical-device verification yet:** 79 JVM unit tests pass and the release build is verified, but connected tests, UI QA at 200% font scale, real encoders, blur thresholds on a real photo library and benchmarks still need a phone run.
+- **No physical-device verification yet:** 79 JVM unit tests pass and the release build is verified, but connected tests, UI QA of the compact layouts at 200% font scale, real encoders, blur thresholds on a real photo library and benchmarks still need a phone run.
 - **Photo picking has no face, closed-eye or aesthetic scoring:** it uses sharpness, lighting, resolution and detail; no ML models are bundled.
 - **No foreground service:** jobs run inside the app process. Keep Trunk open for very large video batches; there is no pause/resume, only Cancel. Interrupted jobs are marked failed on next launch.
 - **Video:** only H.264/AAC MP4 output; HDR detection relies on color-transfer/standard metadata (10-bit SDR not separately detected); Fit-under offers 16 MB and 50 MB, no custom size entry.

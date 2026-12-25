@@ -209,7 +209,7 @@ class BrowserViewModel(
             it.copy(
                 confirm = DeletePrompt(
                     title = "Move “${current.title}” to Trash?",
-                    body = "The folder and everything inside it moves to Trash. You can restore it for 30 days. Space is freed only after you purge the trash.",
+                    body = "The folder and everything inside it moves to Trash. You can restore it for ${prefs.retentionDays} days. Space is freed only after you purge the trash.",
                     confirmLabel = "Move folder to Trash",
                     fileIds = emptyList(),
                     folderPath = folderPath,

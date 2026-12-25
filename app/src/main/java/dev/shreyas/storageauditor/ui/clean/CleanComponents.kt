@@ -7,9 +7,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,23 +19,37 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,12 +83,13 @@ fun ScreenHeader(
     title: String,
     onBack: () -> Unit,
     subtitle: String? = null,
+    onInfo: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 12.dp, top = 6.dp, bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
@@ -85,8 +102,222 @@ fun ScreenHeader(
             }
         }
         trailing?.invoke()
+        if (onInfo != null) {
+            IconButton(onClick = onInfo) {
+                Icon(painterResource(R.drawable.ic_info), contentDescription = "About this screen", tint = scheme.onSurfaceVariant)
+            }
+        }
     }
 }
+
+/** Minimal one-line summary of a screen's totals instead of a tall header card. */
+@Composable
+fun MetaLine(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+    )
+}
+
+/** Slim single-line "Saves to … / Change" strip used by archive and compression tools. */
+@Composable
+fun CompactDestinationLine(text: String, onChange: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Row(
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_folder), contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text,
+            style = typography.bodySmall,
+            color = scheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = onChange,
+            contentPadding = PaddingValues(horizontal = 10.dp),
+            modifier = Modifier.heightIn(min = 36.dp),
+        ) {
+            Text("Change", style = typography.labelMedium, color = scheme.primary)
+        }
+    }
+}
+
+/** Compact single-choice dropdown pill (sort, period grouping, video preset). */
+@Composable
+fun <T> OptionDropdown(
+    label: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            enabled = enabled,
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, scheme.outline),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            modifier = Modifier.heightIn(min = 40.dp),
+        ) {
+            Text(label, style = typography.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(2.dp))
+            Icon(
+                painterResource(R.drawable.ic_chevron_down),
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = scheme.surface,
+            shape = RoundedCornerShape(20.dp),
+        ) {
+            options.forEach { (value, text) ->
+                DropdownMenuItem(
+                    text = { Text(text, style = typography.bodyMedium, color = scheme.onSurface) },
+                    onClick = {
+                        expanded = false
+                        onSelect(value)
+                    },
+                    trailingIcon = if (value == selected) {
+                        {
+                            Icon(
+                                painterResource(R.drawable.ic_check),
+                                contentDescription = null,
+                                tint = scheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** A dismissible chip row that keeps only the active filters visible above results. */
+@Composable
+fun ActiveFilterChips(
+    filters: List<Pair<String, () -> Unit>>,
+    onClearAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (filters.isEmpty()) return
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Row(
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            filters.forEach { (label, onRemove) ->
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = scheme.secondaryContainer,
+                    modifier = Modifier.clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = "Remove filter $label", onClick = onRemove),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(label, style = typography.labelMedium, color = scheme.onSecondaryContainer, maxLines = 1)
+                        Spacer(Modifier.width(4.dp))
+                        Icon(painterResource(R.drawable.ic_close), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
+        }
+        TextButton(
+            onClick = onClearAll,
+            contentPadding = PaddingValues(horizontal = 8.dp),
+            modifier = Modifier.heightIn(min = 36.dp),
+        ) {
+            Text("Clear", style = typography.labelLarge, color = scheme.primary)
+        }
+    }
+}
+
+/**
+ * Bottom sheet for screen explanations, stat rows and secondary actions. Keeps the top of the
+ * screen for the content; opened from the ⓘ button in the header.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TrunkInfoSheet(
+    title: String,
+    body: String,
+    onDismiss: () -> Unit,
+    stats: List<Pair<String, String>> = emptyList(),
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+    actions: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = scheme.surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
+        ) {
+            Text(title, style = typography.titleLarge, color = scheme.onSurface)
+            Spacer(Modifier.height(6.dp))
+            Text(body, style = typography.bodyMedium, color = scheme.onSurfaceVariant)
+            if (stats.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = scheme.surfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        stats.forEach { (label, value) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(label, style = typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.width(96.dp))
+                                Text(value, style = typography.bodyMedium, color = scheme.onSurface, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+            if (content != null) {
+                Spacer(Modifier.height(12.dp))
+                content()
+            }
+            if (actions != null) {
+                Spacer(Modifier.height(16.dp))
+                actions()
+            }
+        }
+    }
+}
+
 
 /** 48 dp touch target with a 24 dp circle that fills with a check when selected. */
 @Composable

@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -105,6 +106,7 @@ fun VideoCompressScreen(
     val outputFolder = prefs.defaultOutputFolder
     val snackbarHostState = remember { SnackbarHostState() }
     var previewFile by remember { mutableStateOf<BrowseFileRow?>(null) }
+    var showInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbar?.id) {
         val snackbar = state.snackbar ?: return@LaunchedEffect
@@ -136,57 +138,37 @@ fun VideoCompressScreen(
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
             Column(Modifier.statusBarsPadding()) {
-                ScreenHeader(title = "Compress videos", onBack = onBack)
+                ScreenHeader(title = "Compress videos", onBack = onBack, onInfo = { showInfo = true })
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = scheme.primary, trackColor = scheme.surfaceVariant)
+            CompactDestinationLine(text = "Saves to Internal storage / $outputFolder/", onChange = onOpenSettings)
             LazyColumn(
                 modifier = Modifier.fillMaxSize().displayCutoutPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             ) {
-                item(key = "explain") {
-                    Column {
-                        InfoCard(
-                            "Videos are re-encoded to H.264 video with AAC audio. Each compressed copy is checked for length and readability and must be smaller than the original before the original moves to Trash. HDR videos are left as they are. Long videos can take a while — keep Trunk open while it works.",
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        DestinationRow(outputFolder = outputFolder, onOpenSettings = onOpenSettings)
-                    }
-                }
-                item(key = "preset_title") {
-                    Text(
-                        "Choose a preset",
-                        style = typography.titleLarge,
-                        color = scheme.onBackground,
-                        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
-                    )
-                }
-                item(key = "presets") {
-                    Column(Modifier.fillMaxWidth().selectableGroup()) {
-                        VideoPresets.ALL.forEach { preset ->
-                            val selected = state.preset.id == preset.id
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = if (selected) scheme.primaryContainer.copy(alpha = 0.6f) else scheme.surface,
-                                border = BorderStroke(1.dp, if (selected) scheme.primary.copy(alpha = 0.6f) else scheme.outline.copy(alpha = 0.4f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 8.dp)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .selectable(selected = selected, enabled = !state.busy, role = Role.RadioButton, onClick = { onSetPreset(preset) }),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    RadioButton(selected = selected, onClick = null, enabled = !state.busy)
-                                    Spacer(Modifier.width(6.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(preset.label, style = typography.titleMedium, color = scheme.onSurface)
-                                        Text(preset.blurb, style = typography.bodySmall, color = scheme.onSurfaceVariant)
-                                    }
-                                }
-                            }
+                item(key = "preset") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Preset", style = typography.titleMedium, color = scheme.onSurface)
+                            Text(
+                                state.preset.blurb,
+                                style = typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
+                        Spacer(Modifier.width(8.dp))
+                        OptionDropdown(
+                            label = state.preset.label,
+                            options = VideoPresets.ALL.map { it to it.label },
+                            selected = state.preset,
+                            onSelect = onSetPreset,
+                            enabled = !state.busy,
+                        )
                     }
                 }
                 when {
@@ -262,6 +244,15 @@ fun VideoCompressScreen(
                 }
             }
         }
+    }
+
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "Compress videos",
+            body = "Videos are re-encoded to H.264 video with AAC audio. Each compressed copy is checked for length and readability and must be smaller than the original before the original moves to Trash. HDR videos are left as they are. Long videos can take a while — keep Trunk open while it works.\n\n" +
+                "Presets: Balanced (up to 1080p, about 35% smaller), Save space (up to 720p, smallest files), Fit under 16 MB and Fit under 50 MB (resolution and bitrate adapt to the clip length). Smaller copies are saved in Internal storage / $outputFolder/ before originals move to Trash; originals stay restorable for $retentionDays days.",
+            onDismiss = { showInfo = false },
+        )
     }
 
     val preview = previewFile

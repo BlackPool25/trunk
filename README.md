@@ -16,7 +16,7 @@
 No account. No network permission. No root. No ads. Just your storage, accounted for.
 
 > [!NOTE]
-> **Status: v1.1.0 — smart photo cleanup on top of the full toolkit.** Everything from 1.0 (scanning with live refresh, Home, Explore List & Map treemap, Basket, Trash & History, Clean hub, duplicates, WhatsApp files, App caches, WebP/FLAC/video compression, period ZIPs, Archives viewer, Settings, animations, sounds) plus research-backed **burst & similar-photo picking**: combined dHash + pHash grouping, per-photo sharpness (best-tile Laplacian + Tenengrad), lighting and quality scoring, a named keeper reason, chosen/not-chosen visuals, and a **Blurry photos** review. No internet permission; still no physical-device QA, so limits in the [v1.1.0 release notes](docs/releases/v1.1.0.md) apply.
+> **Status: v1.2.0 — compact, content-first screens on top of the full toolkit.** Explore, categories, folders and every review/tool screen now keep explanations and secondary options out of the way: a title row with ⓘ, at most one search/primary control row, active filter chips only when used, and options (category, sort, presets, period grouping, WhatsApp breakdown, folder actions) in thumb-reachable bottom sheets. Bulk “Select all shown / Deselect shown” appears in the basket bar once something is selected. On top of everything from 1.0–1.1: live index refresh, Home, Explore List & Map treemap, Basket, Trash & History, Clean hub, duplicates, scored similar/burst photo picking, blurry photos, WhatsApp files, App caches, WebP/FLAC/video compression, period ZIPs, Archives viewer, Settings, animations and sounds. No internet permission; no physical-device QA yet — see the [v1.2.0 release notes](docs/releases/v1.2.0.md).
 
 ---
 
@@ -34,7 +34,7 @@ Trunk takes the opposite approach:
 
 ## Features
 
-| Area | Available now (v1.1.0) |
+| Area | Available now (v1.2.0) |
 |---|---|
 | Scanning & freshness | Parallel metadata-only walk (`Os.lstat` once per entry), exclusions, symlink skipping, read-error safety, cancellation, persistent Room index, incremental rescan. **Auto-refresh** when Trunk opens if the index is older than 10 minutes or unfinished, a **Re-index** button on Home and Clean, background re-index after every Trash, archive, compression or extraction, and live list reloads when a scan finishes |
 | Classification | Images, videos, audio, documents, APKs, archives, other; `YYYYMM` age buckets; WhatsApp regular / Business / legacy folders, `Sent`, `.Statuses`, `.Thumbnails`, protected backups |
@@ -49,13 +49,13 @@ Trunk takes the opposite approach:
 | Jobs | Live progress with per-item percent for video, Cancel, result summary with saved bytes and every skipped/failed file with its reason; recent jobs in History; active-job banner on Clean |
 | Trash & History | Restorable Trash for files and folders, configurable 7–60 day expiry, auto-purge, restore / purge / empty, reclaimed ledger, Archives section, recent jobs, recent scans |
 | Settings | Default output folder, Trash retention + auto-purge, recent-file guard (Off / 3 / 7 / 14 days), protected folders list, theme System / Light / Dark, wallpaper colors (Android 12+), sound effects |
-| Interface & feel | Row tap = preview, checkbox = add/remove, contextual selection bars with counts/bytes/verb, confirmations that explain recovery, Undo in snackbars; animated bars, progress, checkboxes, tabs, basket bar and screen fades; synthesized Calm Grove sounds; Trunk logo in Home, onboarding and Settings; dark theme; 4-tab pill navigation |
+| Interface & feel | **Content-first compact screens:** title row + ⓘ details/actions sheet, single search row with filter & sort sheet (badge, active chips, Show N files), compact preset/prep pills, one-line destination strips, bulk selection in the contextual basket bar; row tap = preview, checkbox = add/remove, confirmations that explain recovery, Undo in snackbars; animated bars, progress, checkboxes, tabs, basket bar and screen fades; synthesized Calm Grove sounds; Trunk logo in Home, onboarding and Settings; dark theme; 4-tab pill navigation |
 
 ## Install
 
 ### Download the APK
 
-Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v1.1.0: [`trunk-1.1.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v1.1.0/trunk-1.1.0.apk) (4.7 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
+Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v1.2.0: [`trunk-1.2.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v1.2.0/trunk-1.2.0.apk) (4.8 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
 
 ### Build from source
 
@@ -189,7 +189,7 @@ DESIGN.md       design system source of truth
 | [Testing](docs/testing.md) | Unit and instrumented test suites, device QA checklist, known gaps |
 | [Benchmarks](docs/benchmarks.md) | Device measurement template and capture commands |
 | [Licenses](docs/licenses.md) | GPL-3.0, bundled OFL fonts, Apache-2.0 components |
-| [Releases](docs/releases/v1.1.0.md) | Release notes for v1.1.0, including known limits |
+| [Releases](docs/releases/v1.2.0.md) | Release notes for v1.2.0, including known limits |
 
 ## Roadmap at a glance
 
@@ -199,7 +199,8 @@ DESIGN.md       design system source of truth
 | **v0.2** | Explore browse/search, category & folder details, app-wide Basket, Trash + Undo, History ledger, fixed storage bar |
 | **v0.3** | Thumbnails, video frames, preview, sorting, savings estimates, default output folder, basket Archive separated from Trash |
 | **v1.0** | Clean hub (suggestions, duplicates, similar photos, WhatsApp files, App caches), Explore Map treemap, photo/audio/video compression with jobs, period ZIP archives, Archives viewer + extraction, protected folders, recent guard, retention, theme/wallpaper colors, sound effects, live index refresh, animations and logo in the app |
-| **v1.1** (now) | Better burst/lookalike grouping (dHash + pHash), sharpness where detail should be + lighting + resolution scoring, named keeper reason, chosen/not-chosen visuals, **Blurry photos** review, richer previews. No face/closed-eye or aesthetic scoring |
+| **v1.1** | Better burst/lookalike grouping (dHash + pHash), sharpness where detail should be + lighting + resolution scoring, named keeper reason, chosen/not-chosen visuals, **Blurry photos** review, richer previews |
+| **v1.2** (now) | Content-first compact screens: options, explanations and folder actions in ⓘ/filter/breakdown/preset bottom sheets, active filter chips only when used, one-line destination strips, contextual Select all shown / Deselect shown in the basket bar, compact Clean/WhatsApp/archive layouts |
 
 Details and acceptance notes: [`docs/roadmap.md`](docs/roadmap.md).
 

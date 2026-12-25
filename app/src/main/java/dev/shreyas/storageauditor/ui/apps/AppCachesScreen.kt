@@ -56,6 +56,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.shreyas.storageauditor.R
 import dev.shreyas.storageauditor.ui.clean.ScreenHeader
+import dev.shreyas.storageauditor.ui.clean.TrunkInfoSheet
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
 import kotlinx.coroutines.Dispatchers
@@ -114,6 +115,7 @@ fun AppCachesRoute(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var apps by remember { mutableStateOf<List<AppCacheItem>>(emptyList()) }
     var reloadKey by remember { mutableStateOf(0) }
+    var showInfo by remember { mutableStateOf(false) }
 
     LifecycleResumeEffect(Unit) {
         granted = hasUsageAccess(context)
@@ -135,34 +137,12 @@ fun AppCachesRoute(onBack: () -> Unit) {
     val typography = MaterialTheme.typography
     Column(Modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.statusBarsPadding()) {
-            ScreenHeader(title = "App caches", onBack = onBack)
+            ScreenHeader(title = "App caches", onBack = onBack, onInfo = { showInfo = true })
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().displayCutoutPadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
         ) {
-            item(key = "explain") {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = scheme.surface,
-                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(18.dp)) {
-                        Text(
-                            "Android doesn’t let one app clear another app’s cache. Trunk shows which apps hold the most cache so you can open that app’s App info and tap Clear cache there. Trunk never clears anything for you on this screen.",
-                            style = typography.bodyMedium,
-                            color = scheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Reading app sizes needs Usage Access. It only reads how much space each app uses.",
-                            style = typography.bodySmall,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
             if (!granted) {
                 item(key = "grant") {
                     Surface(
@@ -251,7 +231,16 @@ fun AppCachesRoute(onBack: () -> Unit) {
             }
         }
     }
+
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "App caches",
+            body = "Android doesn’t let one app clear another app’s cache. Trunk shows which apps hold the most cache so you can open that app’s App info and tap Clear cache there. Trunk never clears anything for you on this screen.\n\nReading app sizes needs Usage Access. It only reads how much space each app uses; nothing is changed or sent anywhere.",
+            onDismiss = { showInfo = false },
+        )
+    }
 }
+
 
 @Composable
 private fun AppCacheRow(app: AppCacheItem, onOpenInfo: () -> Unit) {

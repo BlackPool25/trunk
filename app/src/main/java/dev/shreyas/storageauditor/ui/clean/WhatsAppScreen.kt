@@ -1,6 +1,7 @@
 package dev.shreyas.storageauditor.ui.clean
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -44,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,6 +108,8 @@ fun WhatsAppScreen(
     val retentionDays = remember { AppPreferences(context).retentionDays }
     val snackbarHostState = remember { SnackbarHostState() }
     var previewFile by remember { mutableStateOf<BrowseFileRow?>(null) }
+    var showInfo by remember { mutableStateOf(false) }
+    var showBreakdown by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(state.snackbar?.id) {
@@ -163,6 +168,7 @@ fun WhatsAppScreen(
                     subtitle = if (state.totalCount > 0) {
                         "${CountFormat.files(state.totalCount.toLong())} · ${ByteFormat.format(state.totalBytes)} of media"
                     } else null,
+                    onInfo = { showInfo = true },
                 )
             }
             if (state.busy) {
@@ -173,44 +179,27 @@ fun WhatsAppScreen(
                 modifier = Modifier.fillMaxSize().displayCutoutPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             ) {
-                item(key = "explain") {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = scheme.surface,
-                        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            "Media WhatsApp keeps on this phone, grouped by folder and month. Tap a row to preview it and tick what you no longer need. Chat backups are protected: they never move to Trash from here.",
-                            style = typography.bodyMedium,
-                            color = scheme.onSurfaceVariant,
-                            modifier = Modifier.padding(18.dp),
-                        )
-                    }
-                }
-                if (state.backups.isNotEmpty()) {
+                if (!state.loading && state.bySource.isNotEmpty() && state.backups.isNotEmpty()) {
                     item(key = "backups") {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = scheme.surfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable(onClickLabel = "Open WhatsApp breakdown", onClick = { showBreakdown = true })
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(painterResource(R.drawable.ic_shield), contentDescription = null, tint = scheme.primary, modifier = Modifier.size(22.dp))
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        "Chat backups · ${ByteFormat.format(state.backupBytes)}",
-                                        style = typography.titleMedium,
-                                        color = scheme.onSurface,
-                                    )
-                                    Text(
-                                        "${state.backups.size} protected ${if (state.backups.size == 1) "file" else "files"} (msgstore and Databases). They stay so chats can be restored.",
-                                        style = typography.bodySmall,
-                                        color = scheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
+                            Icon(painterResource(R.drawable.ic_shield), contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Chat backups protected · ${ByteFormat.format(state.backupBytes)} · ${state.backups.size} ${if (state.backups.size == 1) "file" else "files"} — never moved to Trash",
+                                style = typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -239,40 +228,15 @@ fun WhatsAppScreen(
                         }
                     }
                 } else {
-                    val mediaSources = state.bySource.filter { it.source != Source.WHATSAPP_BACKUP }
-                    if (mediaSources.isNotEmpty()) {
-                        item(key = "by_folder_title") { WhatsAppSection("By folder") }
-                        items(mediaSources, key = { "src_${it.source.name}" }) { item ->
-                            BreakdownRow(
-                                label = sourceLabel(item.source),
-                                detail = CountFormat.files(item.count.toLong()),
-                                bytes = item.totalAlloc,
-                            )
-                        }
-                    }
-                    if (state.byMonth.isNotEmpty()) {
-                        item(key = "by_month_title") { WhatsAppSection("By month") }
-                        items(state.byMonth.take(8), key = { "month_${it.month}" }) { item ->
-                            BreakdownRow(
-                                label = Periods.label(item.month),
-                                detail = CountFormat.files(item.count.toLong()),
-                                bytes = item.totalAlloc,
-                            )
-                        }
-                    }
-                    item(key = "files_title") { WhatsAppSection("${
-                        when (state.filter) {
-                            SubSource.SENT -> "Sent by you"
-                            SubSource.STATUSES -> "Statuses"
-                            SubSource.THUMBNAILS -> "Thumbnails"
-                            else -> "All media"
-                        }
-                    } files") }
                     item(key = "filters") {
                         Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Row(
+                                modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                             FilterChip(
                                 selected = state.filter == null,
                                 onClick = { onFilter(null) },
@@ -287,6 +251,10 @@ fun WhatsAppScreen(
                                     label = { Text(subSourceLabel(sub.subSource), style = typography.labelMedium) },
                                     shape = RoundedCornerShape(20.dp),
                                 )
+                            }
+                            }
+                            IconButton(onClick = { showBreakdown = true }) {
+                                Icon(painterResource(R.drawable.ic_grid), contentDescription = "Folder and month breakdown", tint = scheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -354,6 +322,56 @@ fun WhatsAppScreen(
         }
     }
 
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "WhatsApp files",
+            body = "Media WhatsApp keeps on this phone, grouped by folder and month. Tap a row to preview it and tick what you no longer need. The filter chips (All, Sent, Statuses, Thumbnails) narrow the list and clearing them also clears your ticked items so nothing hidden gets moved.\n\n" +
+                "Chat backups (msgstore and Databases files) are protected: they are never moved to Trash from here. Space is freed only after you purge Trash.",
+            onDismiss = { showInfo = false },
+        )
+    }
+    if (showBreakdown) {
+        TrunkInfoSheet(
+            title = "WhatsApp breakdown",
+            body = "What WhatsApp stores, by folder and by month. Tap Close to go back to the list.",
+            onDismiss = { showBreakdown = false },
+            content = {
+                val mediaSources = state.bySource.filter { it.source != Source.WHATSAPP_BACKUP }
+                if (state.backups.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                        Icon(painterResource(R.drawable.ic_shield), contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Chat backups protected · ${ByteFormat.format(state.backupBytes)} (${state.backups.size} ${if (state.backups.size == 1) "file" else "files"})",
+                            style = typography.bodySmall,
+                            color = scheme.primary,
+                        )
+                    }
+                }
+                if (mediaSources.isNotEmpty()) {
+                    Text("By folder", style = typography.titleMedium, color = scheme.onSurface, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
+                    mediaSources.forEach { item ->
+                        BreakdownRow(
+                            label = sourceLabel(item.source),
+                            detail = CountFormat.files(item.count.toLong()),
+                            bytes = item.totalAlloc,
+                        )
+                    }
+                }
+                if (state.byMonth.isNotEmpty()) {
+                    Text("By month", style = typography.titleMedium, color = scheme.onSurface, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
+                    state.byMonth.forEach { item ->
+                        BreakdownRow(
+                            label = Periods.label(item.month),
+                            detail = CountFormat.files(item.count.toLong()),
+                            bytes = item.totalAlloc,
+                        )
+                    }
+                }
+            },
+        )
+    }
+
     val preview = previewFile
     if (preview != null) {
         val selected = preview.id in state.selectedIds
@@ -374,16 +392,6 @@ fun WhatsAppScreen(
             bodyExtra = "The selected WhatsApp media moves to Trash. Chat backups stay untouched.",
         )
     }
-}
-
-@Composable
-private fun WhatsAppSection(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(top = 20.dp, bottom = 6.dp),
-    )
 }
 
 @Composable

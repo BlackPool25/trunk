@@ -100,6 +100,7 @@ fun DuplicatesScreen(
     val retentionDays = remember { AppPreferences(context).retentionDays }
     val snackbarHostState = remember { SnackbarHostState() }
     var preview by remember { mutableStateOf<Pair<String, BrowseFileRow>?>(null) }
+    var showInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbar?.id) {
         val snackbar = state.snackbar ?: return@LaunchedEffect
@@ -146,6 +147,7 @@ fun DuplicatesScreen(
                     subtitle = if (state.groups.isNotEmpty()) {
                         "${state.groups.size} ${if (state.groups.size == 1) "group" else "groups"} · ${ByteFormat.format(state.duplicateBytes)} freeable"
                     } else null,
+                    onInfo = { showInfo = true },
                 )
             }
             if (state.busy) {
@@ -155,21 +157,6 @@ fun DuplicatesScreen(
                 modifier = Modifier.fillMaxSize().displayCutoutPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             ) {
-                item(key = "explain") {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = scheme.surface,
-                        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            "Exact copies, grouped by identical content (size and SHA-256 hash). One copy per group is labelled Kept; the other copies are ticked for Trash. Tap a row to preview, choose which copy to keep, or untick any copy you want to keep too.",
-                            style = typography.bodyMedium,
-                            color = scheme.onSurfaceVariant,
-                            modifier = Modifier.padding(18.dp),
-                        )
-                    }
-                }
                 when {
                     state.loading -> item(key = "loading") {
                         Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
@@ -217,6 +204,14 @@ fun DuplicatesScreen(
                 }
             }
         }
+    }
+
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "Duplicate files",
+            body = "Exact copies, grouped by identical content (size and SHA-256 hash). One copy per group is labelled Kept; the other copies are ticked for Trash. Tap a row to preview it, choose which copy to keep, or untick any copy you want to keep too. Space is freed only after you purge Trash.",
+            onDismiss = { showInfo = false },
+        )
     }
 
     val previewPair = preview

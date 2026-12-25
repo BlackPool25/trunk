@@ -99,6 +99,7 @@ fun SimilarPhotosScreen(
     val retentionDays = remember { AppPreferences(context).retentionDays }
     val snackbarHostState = remember { SnackbarHostState() }
     var preview by remember { mutableStateOf<Pair<String, BrowseFileRow>?>(null) }
+    var showInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbar?.id) {
         val snackbar = state.snackbar ?: return@LaunchedEffect
@@ -145,6 +146,7 @@ fun SimilarPhotosScreen(
                     subtitle = if (state.groups.isNotEmpty()) {
                         "${state.groups.size} ${if (state.groups.size == 1) "group" else "groups"} · ${ByteFormat.format(state.freeableBytes)} freeable"
                     } else null,
+                    onInfo = { showInfo = true },
                 )
             }
             if (state.busy) {
@@ -154,21 +156,6 @@ fun SimilarPhotosScreen(
                 modifier = Modifier.fillMaxSize().displayCutoutPadding(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             ) {
-                item(key = "explain") {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = scheme.surface,
-                        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            "Lookalike and burst photos taken within a day of each other, grouped by a combined gradient (dHash) and structure (pHash) fingerprint. Every frame is rated for sharpness where detail should be, lighting and resolution; the best-scoring one is labelled Kept with the reason it won. Keep any other photo instead, tap a photo to preview it, and tick extras to move to Trash.",
-                            style = typography.bodyMedium,
-                            color = scheme.onSurfaceVariant,
-                            modifier = Modifier.padding(18.dp),
-                        )
-                    }
-                }
                 when {
                     state.loading -> item(key = "loading") {
                         Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
@@ -213,6 +200,14 @@ fun SimilarPhotosScreen(
                 }
             }
         }
+    }
+
+    if (showInfo) {
+        TrunkInfoSheet(
+            title = "Similar photos",
+            body = "Lookalike and burst photos taken within a day of each other, grouped by a combined gradient (dHash) and structure (pHash) fingerprint. Every frame is rated at a fixed size for sharpness where detail should be (the clearest tiles, plus overall Laplacian variance and Tenengrad edge energy), lighting and resolution. The best-scoring photo is labelled Kept with the reason it won. Keep any other photo instead, tap one to preview it, or tick extras to move to Trash. Space is freed only after you purge Trash.",
+            onDismiss = { showInfo = false },
+        )
     }
 
     val previewPair = preview
