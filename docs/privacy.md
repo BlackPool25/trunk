@@ -36,16 +36,18 @@ Other apps' trash bins (Google Photos bin, Files by Google trash, OEM recycle bi
 | Permission | Why |
 |---|---|
 | `MANAGE_EXTERNAL_STORAGE` (All Files Access) | Read shared storage for the breakdown and manage files you explicitly select. Required on Android 11+. Granted in system settings. |
+| `PACKAGE_USAGE_STATS` (Usage Access, optional) | Used only by the App caches screen to read launchable apps' cache and data sizes. Never modifies anything; the screen only opens system App info so you can clear cache yourself. Leave it off and everything else works. |
 
-Planned optional permissions (not yet requested in the app):
+No other permissions are declared. There is no `INTERNET` permission and `android:allowBackup="false"` is set so Android cloud backup does not copy the index off-device. There are no notifications, package-listing or overlay permissions.
 
-| Permission | Why |
-|---|---|
-| `POST_NOTIFICATIONS` (Android 13+) | Progress and completion notifications while a user-started optimization batch is running. No notification prompt appears until job features ship. |
-| `PACKAGE_USAGE_STATS` (Usage access) | Optional: show per-app code/data/cache sizes in the Apps & caches screen. Read locally; never transmitted. |
-| `QUERY_ALL_PACKAGES` | Lets the app list installed packages for the Apps screen and to identify leftover folders in `Android/media` for uninstalled apps. |
+## Content processing (local only)
 
-No other permissions are declared. There is no `INTERNET` permission and `android:allowBackup="false"` is set so Android cloud backup does not copy the index off-device.
+- **Hashing** for duplicate files reads the selected candidates' bytes (64 KiB head/tail, then full SHA-256 only for ties) and stores hashes in the app database.
+- **Photo fingerprints** decode images to small in-memory bitmaps; nothing is written.
+- **Compression** reads a file, writes a temporary copy in the output folder, verifies it, then moves the original to Trash. EXIF/GPS metadata from JPEG/PNG is copied into WebP copies.
+- **Archives** read files and write ZIP copies in the output folder; extraction writes only inside `<output folder>/<archive name>/` with path-traversal protection.
+- **Sound effects** are synthesized on the device into the app's cache directory; nothing is downloaded.
+- **App caches** reads per-app storage statistics through Usage Access; it never clears or changes app data.
 
 ## Trash and temporary files
 

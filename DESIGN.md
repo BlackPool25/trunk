@@ -117,28 +117,28 @@ Three bundled OFL variable families (licenses in `docs/licenses/fonts/`):
 - Touch targets ≥ 48 dp (rows ≥ 56 dp, nav 64 dp, buttons 56 dp).
 - Edge-to-edge: `enableEdgeToEdge()`; content applies `statusBarsPadding()`; bottom bar applies `navigationBarsPadding()`; Scaffold content insets are zero and spacing comes from bar measurement.
 - **4-tab floating pill bottom bar:** Home · Explore · Clean · History. Home owns the primary scan action.
-- **Home composition:** brand header → HeroCard (overline, hero figure, free-of line, segmented bar, accounting line, Scan button, progress/status line) → optional error card → "What's in your storage" rows → "Biggest folders" rows (root excluded) → "Everything else" card → footnote (reclaim total, index stats).
-- **Explore composition (v0.2):** header + `Map · List` group + search; breadcrumb chips; treemap hero (~44% viewport, 4–6 dp gaps, 6–10 dp cell radius); linked child list; filter sheet; contextual selection bar.
-- **Clean composition (v0.2+):** reclaimable hero card + stacked action rows with tonal icon tiles; review sheets before every job.
+- **Home composition (v1.0):** logo header (Trunk emblem in a 15 dp rounded square, title, tagline, Settings gear) → HeroCard (overline, hero figure, free-of line, animated segmented bar, accounting line, Scan / Re-index button, progress/status line) → optional error card → cleanup shortcut card ("N cleanup picks · X" → Clean) → "What's in your storage" rows with animated bars → "Biggest folders" rows (root excluded) → "Everything else" card → footnote (reclaim total, index stats).
+- **Explore composition (v1.0):** header + `List · Map` chips + search / category chips; sort control and Select all shown / Deselect shown; rows where the row opens Preview and the 48 dp circle toggles basket selection. **Map:** breadcrumb chips + Up, a summary row, and a rounded squarified treemap (3 dp gaps, 12 dp corner radius, labels and sizes only when the block is big enough), with folder blocks zooming in and file blocks opening Preview.
+- **Clean composition (v1.0):** header → index strip ("Index updated …" + Re-index) → active-job banner → Duplicates & similar photos card (progress / check button / result rows) → Suggested cleanups cards (icon tile, title, one-line reason, count · size) → Tools rows (WhatsApp, Archive by period, Archives, Compress photos/audio/video, App caches). Every tool opens a review list with an explicit selection bar and confirmation.
 - Content wraps naturally; long strings truncate with a path to the full value; RTL uses logical start/end padding.
 
 ## 5. Components
 
-### Implemented (v0.1)
+### Implemented (v0.1 → v1.0)
 
-- **TrunkBottomBar** — floating `Surface` (32 dp radius, surface, 10 dp shadow, 16 dp horizontal / 8 dp vertical margins) around a 64 dp Row of four tabs: 22 dp icon + 12 sp label using `selectable` with `Role.Tab` inside a `selectableGroup`. Selected tab gets a 28 dp-radius `primaryContainer` pill and `onPrimaryContainer` content; unselected uses `onSurfaceVariant`; 64 dp targets; icons decorative. Press ripple from the selectable interaction; the shared indicator spring is planned for v0.2.
+- **TrunkBottomBar** — floating `Surface` (32 dp radius, surface, 10 dp shadow, 16 dp horizontal / 8 dp vertical margins) around a 64 dp Row of four tabs: 22 dp icon + 12 sp label using `selectable` with `Role.Tab` inside a `selectableGroup`. Selected tab gets a 28 dp-radius `primaryContainer` pill and `onPrimaryContainer` content; unselected uses `onSurfaceVariant`; 64 dp targets; icons decorative. Press ripple; selected pill colour and icon scale spring-animate in v1.0 (160–220 ms).
 - **HeroCard** — `Surface` 28 dp radius, `--surface`, 1 dp `--outline` at 45% alpha. Structure: overline → `displayLarge` figure → "free of …" → `StorageBar` → accounting summary → 56 dp pill primary `Button` → status line. States: loading (`—`, "Reading storage…"), populated, scanning (disabled button with 18 dp ring + "Scanning…"; indeterminate 6 dp rounded progress bar; live seen count/bytes/folder), empty (privacy helper line), error (separate `ErrorCard`). Accessibility: all values are text; button label switches to "Scanning…" while disabled. Motion: standard press ripple; the expressive spring on data change and the reclaim chip arrive with v0.2.
-- **StorageBar** — Canvas, 14 dp high, pill segments with 3 dp gaps: category fills in descending size, then Everything else (`--outline`), then Free (`--surface-variant`); segments narrower than a gap are skipped; empty state is one `--surface-variant` pill. Never the only cue: the accounting summary states the same numbers. Static in v0.1.
-- **CategoryRow** — 44 dp tonal icon tile + `titleMedium` label + caption "N files · P% of your files" + 4 dp proportion bar (track `--surface-variant`, fill category `fill`) + mono size. Default state only in v0.1; becomes a filter shortcut in v0.2.
+- **StorageBar** — Canvas, 14 dp high, pill segments with 3 dp gaps: category fills in descending size, then Everything else (`--outline`), then Free (`--surface-variant`); segments narrower than a gap are skipped; empty state is one `--surface-variant` pill. Never the only cue: the accounting summary states the same numbers. Segment fractions animate toward new values (550–650 ms, fast-out-slow-in).
+- **CategoryRow** — 44 dp tonal icon tile + `titleMedium` label + caption "N files · P% of your files" + 4 dp proportion bar (track `--surface-variant`, fill category `fill`) + mono size. Tapping opens the category browser; the proportion bar animates with the storage bar.
 - **FolderRow** — 44 dp `secondaryContainer` folder tile, folder name (`titleMedium`, one-line ellipsis), relative path (`bodySmall`, ellipsis; "Internal storage" for root), right column with mono size and file count.
 - **InfoCard** ("Everything else") and **ErrorCard** — `Surface` 20 dp radius, `surfaceVariant` at 55% or `errorContainer`, title + body. InfoCard only appears once a scan exists.
 - **PrimaryButton** — 56 dp pill, `primary`/`onPrimary`; disabled `primaryContainer`/`onPrimaryContainer`; loading variant with ring; verb-first sentence-case label.
-- **OnboardingScreen** — 72 dp brand circle (`primaryContainer`, folder glyph), "Trunk" + tagline, lead copy, "One permission" card, 56 dp "Grant All Files Access" button, "Can't find the toggle? Open App Info" text button. Re-checks permission on resume; falls back to App Info settings when the direct intent is unavailable.
+- **OnboardingScreen** — 88 dp Trunk logo emblem (rounded 26 dp), "Trunk" + tagline, lead copy, "One permission" card, 56 dp "Grant All Files Access" button, "Can't find the toggle? Open App Info" text button. Re-checks permission on resume; falls back to App Info settings when the direct intent is unavailable. The same logo appears in the Home header and Settings → About.
 - **SectionTitle / FirstScanNote / FootNote** — typographic and tonal patterns from §3–§4.
 
-### Planned shared primitives (to be added here when built)
+### Shared primitives shipped in v1.0
 
-Treemap canvas · FilterChipGroup · BottomSheetReview · SelectionBar · JobProgressSheet · UndoSnackbar · ComparePager.
+`TrunkCheckbox` (48 dp target, spring scale, sound) · `PickFileRow` · `SelectionActionBar` (count, bytes, scope note, one clearly named action) · `TrashConfirmDialog` · `ScreenHeader` · `InfoCard` · `DestinationRow` · `TreemapCanvas` · `UndoSnackbar` · Job progress + result cards · PreviewDialog with a contextual action.
 
 ## 6. Motion & Interaction
 
@@ -153,12 +153,7 @@ Treemap canvas · FilterChipGroup · BottomSheetReview · SelectionBar · JobPro
 
 Rules: motion only for state change, spatial continuity or feedback; never per-tap decoration; no entrance animations on first mount; one hero moment per screen; every animated change leaves a static cue (label, icon, color). **Reduced motion:** when the system animator scale is off / remove animations is on, only crossfades run; treemap zoom becomes an instant breadcrumb swap. **Haptics:** confirm on completed scan/cleanup, reject on failure, light tick for selection; respects system touch-vibration settings.
 
-**Sound pack (optional, off by default, arrives with Clean/Trash):** three original short OGG sounds via `SoundPool` (`USAGE_ASSISTANCE_SONIFICATION`, volume 0.5, only when ringer mode is normal):
-1. `settle` — scan complete: soft two-note wooden pluck (~250 ms)
-2. `sweep` — cleanup complete: low airy whoosh with soft chime (~400 ms)
-3. `return` — restore from trash: warm pop (~150 ms)
-
-Never on taps or scrolling. Toggle in Settings defaults to off; silent/vibrate mode suppresses audio; when off, no audio is loaded.
+**Sound pack (v1.0, on by default, toggle in Settings):** six short synthesized tones generated on device into cache (no audio assets) and played with `SoundPool` on `USAGE_ASSISTANCE_SONIFICATION`: select tick (760 Hz), deselect tick (470 Hz), confirm (620→930 Hz), trash (250→165 Hz), done (660→880→1320 Hz) and error (330→260 Hz). Sounds are suppressed in silent/vibrate ringer mode, respect the Settings toggle, and never play on scrolling. Haptic confirmation remains the system default.
 
 ## 7. Depth & Surface
 
@@ -185,12 +180,12 @@ WCAG 2.2 AA targets apply to every screen:
 - Text survives 200% font scale; fixed heights only on buttons, tiles and the nav bar.
 - Reduced motion and silent/vibrate modes are honored; destructive actions are reversible through Trash.
 
-Known limitations in v0.1:
+Known limitations in v1.0:
 
 | Item | Location | Note | Target |
 |---|---|---|---|
-| Clean tab is a placeholder | `ui/AppRoot.kt` | Explore, browsing, Basket, Trash, previews and sorting shipped through v0.3; Clean workflows are next | v0.4 |
-| No expressive hero spring or custom press-scale yet | HeroCard, buttons | Core flows shipped first; motion polish follows | v0.3 |
-| No dynamic-color ("wallpaper colors") toggle | Theme | Fixed Calm Grove palette keeps category tones legible | v0.2 |
-| No on-device visual QA yet | App-wide | No physical device was attached while building v0.1; run the checklist in `docs/testing.md` | next device run |
-| Sound pack not implemented | Settings | Needs the Clean and Trash flows to attach to | v0.2–v0.4 |
+| No on-device visual QA yet | App-wide | No physical device was attached while building; run the checklist in `docs/testing.md` (200% font scale, landscape, TalkBack, animations, sounds) | next device run |
+| Jobs run in-process | `jobs/JobRunner.kt` | No foreground service, pause or resume; Cancel is available and interrupted jobs are marked failed on next launch | after 1.0 |
+| Uninstalled-app leftovers not detected | Clean | `Android/data` and `Android/obb` stay excluded from scans by design | optional Usage Access approach |
+| Video Fit-under presets fixed | `jobs/VideoPresets.kt` | 16 MB and 50 MB only; no custom size entry; H.264/AAC only | after 1.0 |
+| HEIC/HEIF photos not re-encoded | `jobs/PhotoCompressor.kt` | Only JPEG and PNG are re-encoded to WebP | if encoders allow |

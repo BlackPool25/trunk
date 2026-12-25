@@ -2,6 +2,7 @@ package dev.shreyas.storageauditor.ui.history
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,17 +47,26 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.shreyas.storageauditor.R
+import dev.shreyas.storageauditor.data.db.ArchiveEntity
+import dev.shreyas.storageauditor.data.db.JobEntity
+import dev.shreyas.storageauditor.model.JobState
 import dev.shreyas.storageauditor.model.TrashKind
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.format.TimeFormat
+import dev.shreyas.storageauditor.ui.jobs.jobTypeTitle
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
-fun HistoryRoute(viewModel: HistoryViewModel = viewModel()) {
+fun HistoryRoute(
+    onOpenArchives: () -> Unit = {},
+    onOpenArchive: (String) -> Unit = {},
+    onOpenJob: (Long) -> Unit = {},
+    viewModel: HistoryViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     HistoryScreen(
         state = state,
@@ -66,6 +76,9 @@ fun HistoryRoute(viewModel: HistoryViewModel = viewModel()) {
         onDismissConfirm = viewModel::dismissConfirm,
         onConfirmAction = viewModel::confirmAction,
         onDismissSnackbar = viewModel::dismissSnackbar,
+        onOpenArchives = onOpenArchives,
+        onOpenArchive = onOpenArchive,
+        onOpenJob = onOpenJob,
     )
 }
 
@@ -78,6 +91,9 @@ fun HistoryScreen(
     onDismissConfirm: () -> Unit,
     onConfirmAction: () -> Unit,
     onDismissSnackbar: (Long) -> Unit,
+    onOpenArchives: () -> Unit = {},
+    onOpenArchive: (String) -> Unit = {},
+    onOpenJob: (Long) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -97,7 +113,7 @@ fun HistoryScreen(
             item(key = "header") {
                 Column {
                     Text("History", style = typography.headlineMedium, color = scheme.onBackground)
-                    Text("Trash, reclaimed space and recent scans", style = typography.bodyMedium, color = scheme.onSurfaceVariant)
+                    Text("Trash, reclaimed space, archives and jobs", style = typography.bodyMedium, color = scheme.onSurfaceVariant)
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -114,21 +130,10 @@ fun HistoryScreen(
             item(key = "trash_title") { SectionHeading("In Trash") }
             if (state.trash.isEmpty()) {
                 item(key = "trash_empty") {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = scheme.surfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Trash is empty", style = typography.titleMedium, color = scheme.onSurface)
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Files you move to Trash appear here. They can be restored for 30 days; space is freed when you purge them.",
-                                style = typography.bodySmall,
-                                color = scheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    HintCard(
+                        title = "Trash is empty",
+                        body = "Files you move to Trash appear here. They can be restored for ${state.retentionDays} days; space is freed when you purge them.",
+                    )
                 }
             } else {
                 items(state.trash, key = { "trash_${it.id}" }) { item ->
@@ -138,6 +143,43 @@ fun HistoryScreen(
                         onRestore = { onRestore(item) },
                         onPurge = { onAskPurge(item) },
                     )
+                }
+            }
+            item(key = "archives_title") { SectionHeading("Archives") }
+            if (state.archives.isEmpty()) {
+                item(key = "archives_empty") {
+                    HintCard(
+                        title = "No archives yet",
+                        body = "ZIPs you create from the Basket or with Archive by period on the Clean tab appear here to review, extract or delete.",
+                    )
+                }
+            } else {
+                items(state.archives.take(3), key = { "archive_${it.id}" }) { archive ->
+                    ArchiveHistoryRow(archive = archive, onClick = { onOpenArchive(archive.zipPath) })
+                }
+                item(key = "archives_all") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onOpenArchives) {
+                            Text(
+                                if (state.archives.size > 3) "View all ${state.archives.size} archives" else "Open Archives",
+                                style = typography.labelLarge,
+                                color = scheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "jobs_title") { SectionHeading("Recent jobs") }
+            if (state.jobs.isEmpty()) {
+                item(key = "jobs_empty") {
+                    HintCard(
+                        title = "No jobs yet",
+                        body = "Compression and period-archive jobs appear here with how much they saved and whether any files were skipped.",
+                    )
+                }
+            } else {
+                items(state.jobs, key = { "job_${it.id}" }) { job ->
+                    JobHistoryRow(job = job, onClick = { onOpenJob(job.id) })
                 }
             }
             if (state.scans.isNotEmpty()) {
@@ -180,6 +222,23 @@ fun HistoryScreen(
 }
 
 @Composable
+private fun HintCard(title: String, body: String) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = scheme.surfaceVariant.copy(alpha = 0.55f),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = typography.titleMedium, color = scheme.onSurface)
+            Spacer(Modifier.height(4.dp))
+            Text(body, style = typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
 private fun SummaryCard(state: HistoryUiState, onAskEmptyTrash: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -190,11 +249,7 @@ private fun SummaryCard(state: HistoryUiState, onAskEmptyTrash: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(22.dp)) {
-            Text(
-                "RECLAIMED",
-                style = typography.labelSmall,
-                color = scheme.onSurfaceVariant,
-            )
+            Text("RECLAIMED", style = typography.labelSmall, color = scheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             Text(ByteFormat.format(state.freed), style = typography.headlineMedium, color = scheme.primary)
             Spacer(Modifier.height(4.dp))
@@ -212,7 +267,11 @@ private fun SummaryCard(state: HistoryUiState, onAskEmptyTrash: () -> Unit) {
                         color = scheme.onSurface,
                     )
                     Text(
-                        if (state.trash.isEmpty()) "No items waiting" else "${CountFormat.files(state.trash.size.toLong())} · restorable for 30 days",
+                        if (state.trash.isEmpty()) {
+                            "No items waiting"
+                        } else {
+                            "${CountFormat.files(state.trash.size.toLong())} · restorable for ${state.retentionDays} days"
+                        },
                         style = typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
@@ -235,6 +294,76 @@ private fun SectionHeading(text: String) {
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
     )
+}
+
+@Composable
+private fun ArchiveHistoryRow(archive: ArchiveEntity, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = scheme.surface,
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.ic_archive), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    archive.zipPath.substringAfterLast('/'),
+                    style = typography.titleMedium,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${CountFormat.files(archive.entryCount.toLong())} · ${ByteFormat.format(archive.zipBytes)} · ${date(archive.createdAt)}",
+                    style = typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun JobHistoryRow(job: JobEntity, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(jobTypeTitle(job.type), style = typography.titleMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                buildString {
+                    val whenMs = job.finishedAt ?: job.createdAt
+                    append(date(whenMs))
+                    append(" · ")
+                    append(job.note ?: "${job.itemsDone} of ${job.itemsTotal} done")
+                },
+                style = typography.bodySmall,
+                color = if (job.state == JobState.DONE) scheme.onSurfaceVariant else scheme.error,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+    }
 }
 
 @Composable

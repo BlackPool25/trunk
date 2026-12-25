@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +58,7 @@ import dev.shreyas.storageauditor.ui.theme.CategoryTone
 import dev.shreyas.storageauditor.ui.theme.GroveTones
 import dev.shreyas.storageauditor.ui.theme.LocalGroveOutlineStrong
 import dev.shreyas.storageauditor.ui.theme.LocalGroveTones
+import dev.shreyas.storageauditor.ui.theme.rememberAnimatedFractions
 import kotlinx.coroutines.delay
 
 fun categoryLabel(category: Category): String = when (category) {
@@ -93,14 +95,14 @@ fun tonesFor(tones: GroveTones, category: Category): CategoryTone = when (catego
 fun toneFor(category: Category): CategoryTone = tonesFor(LocalGroveTones.current, category)
 
 @Composable
-fun HeroCard(state: DashboardUiState, onScan: () -> Unit, onCancel: () -> Unit) {
+fun HeroCard(state: DashboardUiState, onScan: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = scheme.surface,
         border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.45f)),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(24.dp)) {
             Text(
@@ -163,7 +165,7 @@ fun HeroCard(state: DashboardUiState, onScan: () -> Unit, onCancel: () -> Unit) 
                     } else {
                         Icon(painterResource(R.drawable.ic_scan), contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(if (state.latestScan == null) "Scan storage" else "Scan again", style = typography.labelLarge)
+                        Text(if (state.latestScan == null) "Scan storage" else "Re-index storage", style = typography.labelLarge)
                     }
                 }
                 if (state.scanning) {
@@ -226,7 +228,7 @@ private fun ScanStatusLine(state: DashboardUiState) {
                 val relative = TimeFormat.relative((now - scan.finishedAt).coerceAtLeast(0))
                 val speed = if (scan.filesPerSec > 0) " · ${CountFormat.format(scan.filesPerSec.toLong())} files/s" else ""
                 Text(
-                    "Scanned $relative · ${CountFormat.files(scan.files.toLong())} · ${TimeFormat.duration(scan.durationMs)}$speed",
+                    "Index updated $relative · ${CountFormat.files(scan.files.toLong())} · ${TimeFormat.duration(scan.durationMs)}$speed",
                     style = typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                     maxLines = 2,
@@ -266,6 +268,8 @@ fun StorageBar(state: DashboardUiState) {
         }
     }
     val totalValue = segments.sumOf { it.value }.coerceAtLeast(1L)
+    val targets = remember(segments) { segments.map { it.value.toFloat() / totalValue.toFloat() } }
+    val fractions = rememberAnimatedFractions(targets, durationMs = 650)
     val trackColor = scheme.surfaceVariant.copy(alpha = 0.5f)
     Canvas(modifier = Modifier.fillMaxWidth().height(18.dp)) {
         val radius = CornerRadius(size.height / 2f)
@@ -275,8 +279,8 @@ fun StorageBar(state: DashboardUiState) {
         }
         val gap = 3.dp.toPx()
         var x = 0f
-        segments.forEachIndexed { index, segment ->
-            val fraction = segment.value.toFloat() / totalValue.toFloat()
+        segments.forEachIndexed { index, _ ->
+            val fraction = fractions.getOrElse(index) { 0f }.coerceIn(0f, 1f)
             val segmentWidth = size.width * fraction
             val isLast = index == segments.lastIndex
             val drawnWidth = if (isLast) segmentWidth else (segmentWidth - gap).coerceAtLeast(0f)

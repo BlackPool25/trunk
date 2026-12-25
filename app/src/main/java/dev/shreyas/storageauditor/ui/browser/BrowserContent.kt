@@ -1,5 +1,7 @@
 package dev.shreyas.storageauditor.ui.browser
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,6 +33,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +52,7 @@ import dev.shreyas.storageauditor.model.Category
 import dev.shreyas.storageauditor.ui.dashboard.categoryIcon
 import dev.shreyas.storageauditor.ui.dashboard.categoryLabel
 import dev.shreyas.storageauditor.ui.dashboard.toneFor
+import dev.shreyas.storageauditor.ui.clean.TrunkCheckbox
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.theme.LocalGroveOutlineStrong
@@ -58,7 +62,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun HeaderCard(state: BrowserUiState, onAskDeleteFolder: () -> Unit) {
+fun HeaderCard(state: BrowserUiState, onAskDeleteFolder: () -> Unit, onToggleProtect: () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Surface(
@@ -90,18 +94,49 @@ fun HeaderCard(state: BrowserUiState, onAskDeleteFolder: () -> Unit) {
                     )
                 }
             }
-            if (state.canDeleteFolder) {
+            if (state.isProtected) {
                 Spacer(Modifier.height(14.dp))
-                OutlinedButton(
-                    onClick = onAskDeleteFolder,
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.65f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
-                ) {
-                    Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_shield), contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Move folder to Trash", style = typography.labelLarge)
+                    Column(Modifier.weight(1f)) {
+                        Text("Protected folder", style = typography.titleMedium, color = scheme.onSurface)
+                        Text(
+                            "Trash is blocked for this folder and everything inside it.",
+                            style = typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            if (state.canDeleteFolder || state.canProtect) {
+                Spacer(Modifier.height(14.dp))
+                if (state.canProtect) {
+                    OutlinedButton(
+                        onClick = onToggleProtect,
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        border = BorderStroke(1.dp, scheme.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_shield), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (state.isProtected) "Unprotect folder" else "Protect folder", style = typography.labelLarge)
+                    }
+                }
+                if (state.canDeleteFolder) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onAskDeleteFolder,
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.65f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Move folder to Trash", style = typography.labelLarge)
+                    }
                 }
             }
         }
@@ -228,7 +263,7 @@ fun FolderBrowserRow(folder: BrowserFolder, onClick: () -> Unit) {
 }
 
 @Composable
-fun FileBrowserRow(file: BrowserFile, selected: Boolean, onClick: () -> Unit, onPreview: () -> Unit) {
+fun FileBrowserRow(file: BrowserFile, selected: Boolean, onToggle: () -> Unit, onPreview: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val root = remember { SafePaths.normalize(StorageRoots.primaryRoot()) }
@@ -241,16 +276,21 @@ fun FileBrowserRow(file: BrowserFile, selected: Boolean, onClick: () -> Unit, on
             }
         }
     }
+    val background by animateColorAsState(
+        targetValue = if (selected) scheme.secondaryContainer.copy(alpha = 0.6f) else Color.Transparent,
+        animationSpec = tween(180),
+        label = "rowSelection",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) scheme.secondaryContainer.copy(alpha = 0.6f) else Color.Transparent)
-            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+            .background(background)
+            .clickable(onClickLabel = "Preview ${file.name}", onClick = onPreview)
+            .padding(start = 6.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FileThumbnail(file = file, sizeDp = 40.dp, onClick = onPreview)
+        FileThumbnail(file = file, sizeDp = 44.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -268,7 +308,7 @@ fun FileBrowserRow(file: BrowserFile, selected: Boolean, onClick: () -> Unit, on
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             ByteFormat.format(file.alloc),
             style = MonoStyle,
@@ -276,24 +316,11 @@ fun FileBrowserRow(file: BrowserFile, selected: Boolean, onClick: () -> Unit, on
             textAlign = TextAlign.End,
             maxLines = 1,
         )
-        Spacer(Modifier.width(10.dp))
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(if (selected) scheme.primary else Color.Transparent)
-                .border(2.dp, if (selected) scheme.primary else scheme.onSurfaceVariant, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) {
-                Icon(
-                    painterResource(R.drawable.ic_check),
-                    contentDescription = "Selected",
-                    tint = scheme.onPrimary,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
+        TrunkCheckbox(
+            checked = selected,
+            onCheckedChange = { onToggle() },
+            contentDescription = if (selected) "Remove ${file.name} from basket" else "Add ${file.name} to basket",
+        )
     }
 }
 

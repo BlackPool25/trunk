@@ -5,13 +5,18 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.shreyas.storageauditor.core.SafePaths
 import dev.shreyas.storageauditor.core.StorageRoots
+import dev.shreyas.storageauditor.data.AppPreferences
 import dev.shreyas.storageauditor.data.db.AppDatabase
+import dev.shreyas.storageauditor.data.db.ArchiveEntity
+import dev.shreyas.storageauditor.data.db.JobEntity
 import dev.shreyas.storageauditor.data.db.TrashEntity
 import dev.shreyas.storageauditor.model.TrashKind
 import dev.shreyas.storageauditor.scan.AndroidStatProvider
 import dev.shreyas.storageauditor.scan.ScanCoordinator
 import dev.shreyas.storageauditor.trash.TrashManager
 import dev.shreyas.storageauditor.ui.format.ByteFormat
+import dev.shreyas.storageauditor.ui.sound.Sfx
+import dev.shreyas.storageauditor.ui.sound.SoundFx
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +59,9 @@ data class HistoryUiState(
     val trashBytes: Long = 0,
     val freed: Long = 0,
     val scans: List<ScanHistoryItem> = emptyList(),
+    val archives: List<ArchiveEntity> = emptyList(),
+    val jobs: List<JobEntity> = emptyList(),
+    val retentionDays: Int = 30,
     val busy: Boolean = false,
     val confirm: HistoryConfirm? = null,
     val snackbar: HistorySnackbar? = null,
@@ -62,6 +70,7 @@ data class HistoryUiState(
 class HistoryViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.get(application)
     private val trash = TrashManager(application, db)
+    private val prefs = AppPreferences(application)
     private val coordinator = ScanCoordinator(
         db = db,
         statProvider = AndroidStatProvider(),
@@ -95,7 +104,14 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
             }
         }
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { runCatching { trash.purgeExpired() } }
+            db.archiveDao().observeAll().collect { list ->
+                _state.update { it.copy(archives = list) }
+            }
+        }
+        viewModelScope.launch {
+            db.jobDao().observeRecent(8).collect { list ->
+                _state.update { it.copy(jobs = list) }
+            }
         }
     }
 
@@ -166,6 +182,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                     if (prompt.emptyTrash) trash.emptyTrash() else trash.purgeIds(prompt.purgeIds.orEmpty())
                 }.getOrDefault(0L)
             }
+            if (freed > 0) SoundFx.play(getApplication(), Sfx.CONFIRM)
             val message = if (freed > 0) "Freed ${ByteFormat.format(freed)}" else "Nothing was freed"
             _state.update { it.copy(busy = false, snackbar = nextSnackbar(message)) }
         }

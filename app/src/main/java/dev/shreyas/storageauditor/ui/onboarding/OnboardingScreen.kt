@@ -3,6 +3,7 @@ package dev.shreyas.storageauditor.ui.onboarding
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -74,20 +77,13 @@ fun OnboardingScreen(onGranted: () -> Unit) {
             .padding(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .background(scheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_folder),
-                contentDescription = null,
-                tint = scheme.onPrimaryContainer,
-                modifier = Modifier.size(34.dp),
-            )
-        }
-        Spacer(Modifier.height(24.dp))
+        Image(
+            painter = painterResource(R.drawable.trunk_logo),
+            contentDescription = "Trunk logo",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(88.dp).clip(RoundedCornerShape(26.dp)),
+        )
+        Spacer(Modifier.height(20.dp))
         Text("Trunk", style = typography.headlineMedium, color = scheme.onBackground)
         Spacer(Modifier.height(4.dp))
         Text("Storage, accounted for.", style = typography.titleMedium, color = scheme.onSurfaceVariant)

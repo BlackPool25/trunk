@@ -14,6 +14,8 @@ import dev.shreyas.storageauditor.scan.ScanCoordinator
 import dev.shreyas.storageauditor.trash.TrashManager
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.savings.SavingsEstimator
+import dev.shreyas.storageauditor.ui.sound.Sfx
+import dev.shreyas.storageauditor.ui.sound.SoundFx
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -115,6 +117,7 @@ class BasketViewModel(application: Application) : AndroidViewModel(application) 
             }
             lastMovedIds = outcome.movedIds
             if (outcome.movedIds.isNotEmpty()) {
+                SoundFx.play(getApplication(), Sfx.TRASH)
                 SelectionBasket.clear()
                 withContext(Dispatchers.IO) { runCatching { coordinator.scan() } }
             }
@@ -146,6 +149,7 @@ class BasketViewModel(application: Application) : AndroidViewModel(application) 
                 return@launch
             }
             val trashed = outcome.archivedPaths.toSet()
+            if (trashed.isNotEmpty()) SoundFx.play(getApplication(), Sfx.CONFIRM)
             items.filter { it.path in trashed }.forEach { SelectionBasket.remove(it.id) }
             if (trashed.isNotEmpty()) {
                 withContext(Dispatchers.IO) { runCatching { coordinator.scan() } }

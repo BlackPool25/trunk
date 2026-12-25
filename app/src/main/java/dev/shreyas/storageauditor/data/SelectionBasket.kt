@@ -29,6 +29,14 @@ object SelectionBasket {
         }
     }
 
+    fun addAll(items: Collection<BasketItem>) {
+        _items.update { current -> current + items.associateBy { it.id } }
+    }
+
+    fun removeAll(ids: Collection<Long>) {
+        _items.update { current -> current - ids.toSet() }
+    }
+
     fun remove(id: Long) {
         _items.update { it - id }
     }

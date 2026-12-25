@@ -33,6 +33,7 @@ import dev.shreyas.storageauditor.R
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
+import dev.shreyas.storageauditor.ui.theme.rememberAnimatedFractions
 
 @Composable
 fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long, onClick: () -> Unit) {
@@ -40,6 +41,7 @@ fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long, onClick: () -> Unit) 
     val typography = MaterialTheme.typography
     val tone = toneFor(slice.category)
     val fraction = if (totalAlloc > 0) slice.alloc.toFloat() / totalAlloc.toFloat() else 0f
+    val animatedFraction = rememberAnimatedFractions(listOf(fraction))[0].coerceIn(0f, 1f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -68,7 +70,7 @@ fun CategoryRowRow(slice: CategorySlice, totalAlloc: Long, onClick: () -> Unit) 
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(scheme.surfaceVariant)) {
                 Box(
-                    Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight()
+                    Modifier.fillMaxWidth(animatedFraction).fillMaxHeight()
                         .clip(RoundedCornerShape(2.dp)).background(tone.fill),
                 )
             }

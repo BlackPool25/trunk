@@ -40,5 +40,8 @@ data class DashboardUiState(
     val storageTotal: Long = 0,
     val storageFree: Long = 0,
     val dbSizeBytes: Long = 0,
+    val cleanupCount: Int = 0,
+    val cleanupBytes: Long = 0,
+    val cleanupLoaded: Boolean = false,
     val error: String? = null,
 )

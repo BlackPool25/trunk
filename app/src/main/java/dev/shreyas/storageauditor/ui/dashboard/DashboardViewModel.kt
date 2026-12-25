@@ -5,17 +5,17 @@ import android.os.StatFs
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.shreyas.storageauditor.clean.CleanRepository
 import dev.shreyas.storageauditor.core.SafePaths
 import dev.shreyas.storageauditor.core.StorageRoots
 import dev.shreyas.storageauditor.data.StatsRepository
 import dev.shreyas.storageauditor.data.db.AppDatabase
 import dev.shreyas.storageauditor.permissions.AllFilesAccess
-import dev.shreyas.storageauditor.scan.AndroidStatProvider
+import dev.shreyas.storageauditor.scan.IndexRefresher
 import dev.shreyas.storageauditor.scan.ScanCoordinator
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,18 +26,12 @@ import kotlinx.coroutines.withContext
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.get(application)
     private val repository = StatsRepository(db)
+    private val cleanRepository = CleanRepository(db)
     private val root = StorageRoots.primaryRoot()
     private val normalizedRoot = SafePaths.normalize(root)
-    private val coordinator = ScanCoordinator(
-        db = db,
-        statProvider = AndroidStatProvider(),
-        root = root,
-        appPackage = application.packageName,
-    )
 
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
-    private var scanJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -91,44 +85,52 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }
         viewModelScope.launch {
-            coordinator.progress.collect { progress -> _uiState.update { it.copy(progress = progress) } }
+            ScanCoordinator.progressFlow.collect { progress -> _uiState.update { it.copy(progress = progress) } }
+        }
+        viewModelScope.launch {
+            // Any scan in the app (manual, automatic or after a cleanup) drives this screen.
+            ScanCoordinator.scanning.collect { running ->
+                _uiState.update { it.copy(scanning = running) }
+                if (!running) {
+                    refreshFromDisk()
+                    Log.i(
+                        "AuditorBench",
+                        "dashboard files=${_uiState.value.fileCount} totalAlloc=${_uiState.value.totalAlloc} " +
+                            "dbSize=${_uiState.value.dbSizeBytes}",
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            IndexRefresher.error.collect { error -> _uiState.update { it.copy(error = error) } }
         }
         viewModelScope.launch { refreshFromDisk() }
+        viewModelScope.launch { ScanCoordinator.dataVersion.collect { loadCleanupSummary() } }
+        viewModelScope.launch { loadCleanupSummary() }
+    }
+
+    private suspend fun loadCleanupSummary() {
+        val loaded = withContext(Dispatchers.IO) {
+            runCatching {
+                val summaries = cleanRepository.suggestions(now = System.currentTimeMillis(), rootPath = normalizedRoot)
+                summaries.sumOf { it.count } to summaries.sumOf { it.bytes }
+            }.getOrNull()
+        } ?: return
+        _uiState.update { it.copy(cleanupCount = loaded.first, cleanupBytes = loaded.second, cleanupLoaded = true) }
     }
 
     fun scan() {
-        if (_uiState.value.scanning) return
+        if (ScanCoordinator.scanning.value) return
         if (!AllFilesAccess.isGranted(getApplication())) {
             _uiState.update { it.copy(error = "All Files Access is off. Grant access to scan.") }
             return
         }
-        _uiState.update { it.copy(scanning = true, error = null) }
-        scanJob = viewModelScope.launch {
-            try {
-                val result = withContext(Dispatchers.IO) { coordinator.scan() }
-                refreshFromDisk()
-                _uiState.update {
-                    it.copy(
-                        scanning = false,
-                        error = result.error ?: if (!result.complete) "The scan didn't finish" else null,
-                    )
-                }
-                Log.i(
-                    "AuditorBench",
-                    "dashboard files=${_uiState.value.fileCount} totalAlloc=${_uiState.value.totalAlloc} " +
-                        "dbSize=${_uiState.value.dbSizeBytes}",
-                )
-            } catch (cancelled: CancellationException) {
-                _uiState.update { it.copy(scanning = false) }
-                throw cancelled
-            } catch (error: Exception) {
-                _uiState.update { it.copy(scanning = false, error = error.message ?: "Unknown error") }
-            }
-        }
+        _uiState.update { it.copy(error = null) }
+        IndexRefresher.refresh(getApplication())
     }
 
     fun cancelScan() {
-        scanJob?.cancel()
+        IndexRefresher.cancel()
     }
 
     fun refreshStorage() {

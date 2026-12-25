@@ -92,4 +92,5 @@ interface FileDao {
 
     @RawQuery
     suspend fun browseRaw(query: SupportSQLiteQuery): List<BrowseFileRow>
+
 }

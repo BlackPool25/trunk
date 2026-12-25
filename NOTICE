@@ -9,6 +9,10 @@ This product includes software developed by third parties:
   https://fonts.google.com/icons
 - Material 3 (Apache License 2.0)
   https://m3.material.io
+- AndroidX Media3 Transformer (Apache License 2.0)
+  https://developer.android.com/media/media3
+- AndroidX ExifInterface (Apache License 2.0)
+  https://developer.android.com/jetpack/androidx/releases/exifinterface
 
 Bundled fonts, licensed under the SIL Open Font License 1.1
 (full license texts in docs/licenses/fonts/):

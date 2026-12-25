@@ -20,10 +20,11 @@ The font files are bundled in `app/src/main/res/font/` unmodified.
 
 ## Libraries and iconography (Apache License 2.0)
 
-- **AndroidX / Jetpack** (Compose, Room, Lifecycle, Activity)
+- **AndroidX / Jetpack** (Compose, Room, Lifecycle, Activity, ExifInterface)
+- **AndroidX Media3** (Transformer, Effect, Common — video transcoding on device)
 - **Kotlinx Coroutines**
 - **Material 3, Material Symbols and Material Icons** — the vector icons in `app/src/main/res/drawable/ic_*.xml` are derived from Material Symbols / Material Icons.
 
 Apache-2.0 components are compatible with distribution inside this GPL-3.0 application.
 
-No network, analytics, advertising or media-codec libraries are distributed with this app.
+No network, analytics or advertising libraries are distributed with this app. Video/audio encoding uses Android's on-device MediaCodec and Media3 Transformer; no codec binaries are bundled.

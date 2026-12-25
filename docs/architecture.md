@@ -55,7 +55,7 @@ flowchart TB
     Repo --> DVM
 ```
 
-The navigation shell and dashboard are implemented in the current release. The Explore (treemap, filters, browser), Clean (duplicates, WhatsApp, compression, archives) and History (scans, reclaims, trash, jobs) tabs are placeholders whose data model is already part of the Room schema.
+The diagram shows the scan core; v1.0 wires it to the full UI. **Home** reads dashboard aggregates and starts scans. **Explore** pages files and draws the treemap from folder rollups. **Clean** runs `CleanAnalyzer` (content hashes and photo fingerprints stored in `hashes` and `image_signatures`), `CleanRepository` (instant suggestions) and `JobRunner`, which drives `PhotoCompressor`, `FlacEncoder`, `VideoCompressor` (Media3 Transformer) and `ArchiveManager`. **History** shows Trash, the reclaim ledger, archives, jobs and scans. `IndexRefresher` schedules background scans when Trunk returns to the foreground and the index is stale; `ScanCoordinator` publishes shared `scanning`, `progress` and `dataVersion` flows so every open screen refreshes when a scan finishes.
 
 ## Scan pipeline
 
@@ -305,16 +305,26 @@ flowchart LR
     D -- yes --> X
     D -- no --> E{"Symlink?"}
     E -- yes --> X
-    E -- no --> F["Allow (current release: read/index only)"]
+    E -- no --> F{"User-protected folder?"}
+    F -- "yes (move/archive only)" --> X
+    F -- no --> G["Allow"]
 ```
 
 - `SafePaths.normalize` resolves `.` and `..` lexically; `isUnderRoot` compares with a separator boundary so `/storage/emulated/0x` is not treated as a child of `/storage/emulated/0`.
 - `isExcludedRelative` matches exact prefixes or `prefix/`, case-sensitively; `Android/data2` and `DCIM/Android/data` are not excluded.
-- The walker's `excluded` predicate is injectable. The current release uses `SafePaths.isExcludedRelative`; when the app's own directory is introduced it will also exclude `SafePaths.isOwnAppDir(rel, packageName)`.
+- The walker's `excluded` predicate is injectable and excludes both `SafePaths.isExcludedRelative` and `SafePaths.isOwnAppDir(rel, packageName)`.
 - Symlinks are detected by `lstat` mode and never followed.
-- The manifest requests `MANAGE_EXTERNAL_STORAGE` (All Files Access) and `POST_NOTIFICATIONS`; there is no `INTERNET` permission.
+- The manifest requests `MANAGE_EXTERNAL_STORAGE` (All Files Access) and optional `PACKAGE_USAGE_STATS` (Usage Access, read-only for the App caches screen); there is no `INTERNET` permission and no notifications permission.
 
-Current-release code performs no deletes, renames or writes to shared storage. Write paths (trash, replacement, extraction) arrive with later features behind guarded `FileOps`.
+
+## Mutations and jobs
+
+Every shared-storage write goes through one of these paths:
+
+- **Trash** — `TrashManager` moves files or folders into `Android/media/<package>/.trash/<uuid>/` on the same volume (rename, or copy-then-delete), records a `TrashEntity` plus JSONL sidecar, enforces exclusions and user-protected folders, and refreshes MediaStore. `restore` puts items back under a unique name; `purge` deletes permanently and writes a reclaim record.
+- **Archive** — `ArchiveManager.buildZip` streams files into `.part`, verifies entry count and sizes by reopening the ZIP, renames it, then `JobRunner` or `BasketViewModel` moves originals to Trash. `extract` validates entry paths (no `..` or absolute paths), never overwrites, writes inside `<output folder>/<archive name>/`, and refreshes MediaStore.
+- **Compression** — `PhotoCompressor`, `FlacEncoder` and `VideoCompressor` write a temporary copy into the default output folder, verify it (decode check, FLAC track/duration, video duration and size), and only then move the original to Trash and keep the copy. Anything that fails verification or is not smaller is deleted and the original stays.
+- **Jobs** — `JobRunner` is an application-scoped, single-job queue (in-process). It persists `jobs` and `job_items`, exposes `ActiveJob` progress, supports Cancel, and marks stale running rows failed on next launch. Scans are serialized process-wide by a shared mutex in `ScanCoordinator`.
 
 ## Storage accounting
 
@@ -322,7 +332,7 @@ Current-release code performs no deletes, renames or writes to shared storage. W
 - The index supplies user-file allocated bytes by category.
 - Displayed "Everything else" = `(total − free) − indexed user files`, i.e. apps, system data and protected directories that All Files Access cannot read (`Android/data`, `Android/obb`).
 - The bottom-bar segments show indexed categories, "everything else" and free space. The numbers are also repeated as text so the bar is never the only carrier of meaning.
-- Trash bytes will be shown separately when trash operations arrive; space is only reclaimed after trash is purged.
+- Trash bytes are shown separately in History; space is only counted as reclaimed after Trash is purged (`reclaims` ledger). Compression savings are reported by jobs as the verified difference between original and replacement sizes.
 
 ## Storage provider abstraction
 
@@ -346,16 +356,25 @@ interface StatProvider {
 ```
 app/src/main/java/dev/shreyas/storageauditor/
   core/         SafePaths, StorageRoots
-  model/        Enums: categories, sources, protection kinds, trash, jobs, jobs items, archives, reclaims
+  model/        Enums: categories, sources, protection, trash, jobs, archives, periods, reclaims
   scan/         StatProvider, AndroidStatProvider, Classifier, ClassifierTables, ScanModels,
-                ScanProgress, ScanWalker, DirReconciler, RollupCalculator, ScanDatabaseWriter, ScanCoordinator
-  data/         StatsRepository
-  data/db/      Entities, FolderEntity, FileEntity, AggregateRows, FolderDao, FileDao, ScanDao, ReclaimDao, AppDatabase
+                ScanProgress, ScanWalker, DirReconciler, RollupCalculator, ScanDatabaseWriter,
+                ScanCoordinator, IndexRefresher
+  data/         StatsRepository, SelectionBasket, AppPreferences
+  data/db/      Entities, FolderEntity, FileEntity, AggregateRows, FolderDao, FileDao, CleanDao,
+                JobDao, ArchiveDao, ScanDao, TrashDao, ReclaimDao, AppDatabase
+  clean/        CleanAnalyzer, Similarity, CleanModels, CleanRepository
+  archive/      ArchiveManager, Periods, PeriodGrouping, OutputFolders
+  jobs/         JobRunner, PhotoCompressor, FlacEncoder, VideoCompressor, VideoPresets
+  trash/        TrashManager
   permissions/  AllFilesAccess
-  ui/           AppRoot (shell + bottom bar), onboarding/, dashboard/, format/, theme/
+  ui/           AppRoot, theme (Color, Type, Theme, Motion), sound/SoundFx, onboarding, dashboard,
+                browser (list, thumbnails, preview), treemap, clean (hub, review, duplicates,
+                similar, WhatsApp, compression, period archive), archives, jobs, apps, basket,
+                history, settings, format
 ```
 
-Each Kotlin file is kept focused (the largest UI component file is under 250 lines).
+Large screens are decomposed into small composables with shared primitives in `ui/clean/CleanComponents.kt`. Pure algorithms (squarify, similarity clustering, periods, video presets, savings, storage bar) live outside Android classes so they are unit tested on the JVM.
 
 ## Performance notes
 

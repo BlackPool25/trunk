@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -54,6 +55,8 @@ import dev.shreyas.storageauditor.ui.dashboard.categoryLabel
 import dev.shreyas.storageauditor.ui.dashboard.toneFor
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.savings.SavingsEstimator
+import dev.shreyas.storageauditor.ui.sound.Sfx
+import dev.shreyas.storageauditor.ui.sound.SoundFx
 import dev.shreyas.storageauditor.ui.theme.MonoStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
@@ -131,15 +134,15 @@ object ThumbnailLoader {
 }
 
 @Composable
-fun FileThumbnail(file: BrowserFile, sizeDp: Dp = 40.dp, onClick: (() -> Unit)? = null) {
+fun FileThumbnail(file: BrowserFile, sizeDp: Dp = 40.dp, onClick: (() -> Unit)? = null, px: Int = THUMB_PX) {
     val scheme = MaterialTheme.colorScheme
     val tone = toneFor(file.category)
     val isMedia = file.category == Category.IMAGE || file.category == Category.VIDEO
     val bitmap by produceState<ImageBitmap?>(
-        initialValue = if (isMedia) ThumbnailLoader.cached(file.path, THUMB_PX) else null,
-        file.path,
+        initialValue = if (isMedia) ThumbnailLoader.cached(file.path, px) else null,
+        file.path, px,
     ) {
-        if (isMedia && value == null) value = ThumbnailLoader.load(file.path, file.category, THUMB_PX)
+        if (isMedia && value == null) value = ThumbnailLoader.load(file.path, file.category, px)
     }
     val shape = RoundedCornerShape((sizeDp.value * 0.3f).dp)
     val modifier = Modifier
@@ -192,12 +195,19 @@ fun FileThumbnail(file: BrowserFile, sizeDp: Dp = 40.dp, onClick: (() -> Unit)? 
 
 private data class PreviewMeta(val dimensions: String?, val durationMs: Long?)
 
+/**
+ * Preview sheet for any file. [actionLabel] names the one action (for example "Add to basket" or
+ * "Select for cleanup"); [actionEmphasized] uses the filled primary style for the additive action
+ * and a quieter tonal style for removal.
+ */
 @Composable
 fun PreviewDialog(
     file: BrowserFile,
-    inBasket: Boolean,
-    onToggleBasket: () -> Unit,
+    actionLabel: String,
+    actionEmphasized: Boolean,
+    onAction: () -> Unit,
     onDismiss: () -> Unit,
+    actionEnabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -272,16 +282,21 @@ fun PreviewDialog(
                     )
                 }
                 Spacer(Modifier.height(18.dp))
+                val context = LocalContext.current
                 Button(
-                    onClick = onToggleBasket,
+                    onClick = {
+                        SoundFx.play(context, if (actionEmphasized) Sfx.SELECT else Sfx.DESELECT)
+                        onAction()
+                    },
+                    enabled = actionEnabled,
                     shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (inBasket) scheme.secondaryContainer else scheme.primary,
-                        contentColor = if (inBasket) scheme.onSecondaryContainer else scheme.onPrimary,
+                        containerColor = if (actionEmphasized) scheme.primary else scheme.secondaryContainer,
+                        contentColor = if (actionEmphasized) scheme.onPrimary else scheme.onSecondaryContainer,
                     ),
                 ) {
-                    Text(if (inBasket) "Remove from basket" else "Add to basket", style = typography.labelLarge)
+                    Text(actionLabel, style = typography.labelLarge)
                 }
                 TextButton(
                     onClick = onDismiss,

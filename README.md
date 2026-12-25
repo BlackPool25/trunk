@@ -9,7 +9,6 @@
   <img src="https://img.shields.io/badge/Compose-BOM%202026.12.00-3E6F8E?style=flat-square" alt="Compose BOM 2026.12.00">
   <img src="https://img.shields.io/badge/Material%203-Expressive-2E8B57?style=flat-square" alt="Material 3 Expressive">
   <img src="https://img.shields.io/badge/network-none-B4501F?style=flat-square" alt="No network permission">
-  <a href="https://github.com/BlackPool25/trunk/actions/workflows/android.yml"><img src="https://github.com/BlackPool25/trunk/actions/workflows/android.yml/badge.svg" alt="Android CI"></a>
 </p>
 
 **Trunk** is a fast, private, on-device storage auditor for Android. It shows where your phone's space really goes — by file type, folder and age — and makes it safe to reclaim space without losing the things that matter.
@@ -17,7 +16,7 @@
 No account. No network permission. No root. No ads. Just your storage, accounted for.
 
 > [!NOTE]
-> **Status: v0.3.1 — scan core, Home, Explore, Basket, Trash, History, thumbnails, preview, sorting, savings estimates and Archive from the basket.** Tap any category or folder for an explanation and its contents, preview images and videos, sort lists, collect files from anywhere in an app-wide basket, see estimated savings, and archive selected basket files into verified ZIPs in your chosen default folder, or move items to a restorable Trash with Undo. The Clean tab, period archives, extraction and compression presets are still planned — see the [roadmap](docs/roadmap.md). Device benchmarks are recorded only from physical-phone runs.
+> **Status: v1.0.0 — the full toolkit.** Scan core, Home, Explore list and **Map** (rounded treemap), thumbnails and preview, sorting, the app-wide Basket, Trash with Undo, History, **Clean** (instant suggestions, duplicate files, similar photos, WhatsApp files, App caches), **compression** (photos → WebP, WAV → FLAC, videos → Balanced / Save space / Fit under 16 or 50 MB), **period ZIP archives**, **Archives** viewer with extraction, and Settings (output folder, retention, recent guard, protected folders, theme, wallpaper colors, sound effects). The index refreshes quietly when Trunk opens and whenever files change. No internet permission; no device benchmark has been recorded yet, so no performance numbers are claimed. Details and honest limits in the [v1.0.0 release notes](docs/releases/v1.0.0.md).
 
 ---
 
@@ -35,27 +34,28 @@ Trunk takes the opposite approach:
 
 ## Features
 
-| Area | Available now (v0.3.1) | Planned |
-|---|---|---|
-| Scanning | Parallel metadata-only walk (3–8 workers), exclusions, symlink skipping, read-error safety, cancellation, persistent Room index, incremental rescan | — |
-| Classification | Images, videos, audio, documents, APKs, archives, other; `YYYYMM` age buckets; WhatsApp regular / Business / legacy folders, `Sent`, `.Statuses`, `.Thumbnails`, protected backups | More MIME sniffing and screenshot detection |
-| Home | Free-space hero, fixed segmented storage bar, category breakdown, biggest folders, Everything-else accounting, scan progress, index stats | Reclaimable suggestions |
-| Category & folder detail | Tap any category or folder: explanation, total size, share, count, largest file, date range, subfolders, paged files, thumbnails/preview, folder → Trash | Saved filters, protected folders |
-| Preview & sorting | Image thumbnails, video frame posters with play badge, preview dialog (large preview, path, sizes, dates, dimensions/duration, estimate, basket toggle), sort by size/date/name | — |
-| Explore | Search by name/path, category filter chips, largest-first paged file list | Rounded squarified treemap, breadcrumb zoom |
-| Basket | App-wide selection across categories, folders and search; review, remove, clear; per-item and total savings estimates; **separate Archive and Trash actions** with their own confirm dialogs; verified ZIP archive to the default output folder; Trash with Undo | Period auto-archives, extraction, compression presets |
-| Settings | Default output folder for archives and compressed files (stored locally) | Retention, recent guard, sound pack, wallpaper colors |
-| Trash & History | Restorable Trash for files and folders, 30-day expiry, restore / purge / empty, reclaimed ledger, recent scans | Verified-originals purge, activity log |
-| Clean | — | Duplicates, similar/burst photos with compare view, old WhatsApp media, hidden `.thumbnails` cleanup, large files/APKs/empty folders, orphan suggestions |
-| Compress | — | Photos → WebP (EXIF preserved), WAV → FLAC (lossless, verified), video presets (HEVC/H.264, fit-under-size), period ZIP archives + extract |
-| Apps & caches | — | Optional Usage Access per-app code/data/cache breakdown |
-| Design | Calm Grove system, Material 3 Expressive theme, 3 bundled fonts, finished app icon, light/dark, floating pill navigation | Expressive hero motion, optional 3-sound pack, wallpaper-color toggle |
+| Area | Available now (v1.0.0) |
+|---|---|
+| Scanning & freshness | Parallel metadata-only walk (`Os.lstat` once per entry), exclusions, symlink skipping, read-error safety, cancellation, persistent Room index, incremental rescan. **Auto-refresh** when Trunk opens if the index is older than 10 minutes or unfinished, a **Re-index** button on Home and Clean, background re-index after every Trash, archive, compression or extraction, and live list reloads when a scan finishes |
+| Classification | Images, videos, audio, documents, APKs, archives, other; `YYYYMM` age buckets; WhatsApp regular / Business / legacy folders, `Sent`, `.Statuses`, `.Thumbnails`, protected backups |
+| Home | Logo header, free-space hero, animated segmented storage bar, cleanup summary card ("N cleanup picks · X" → Clean), animated category breakdown, biggest folders, Everything-else accounting, scan progress, index stats, Re-index |
+| Explore | Search by name or path, category chips, paged list with sorting, **List / Map toggle** with a rounded squarified treemap, breadcrumb zoom, folder/file tap targets |
+| Category & folder detail | Explanation, total size, share, count, largest file, date range, subfolders, paged files, thumbnails, preview, sort menu, Select all shown / Deselect shown, folder → Trash, **Protect folder** and Unprotect |
+| Preview & thumbnails | Image thumbnails and video frame posters with play badge, memory-bounded LRU cache, Preview dialog (large preview, path, sizes, dates, dimensions/duration, estimate, context action) |
+| Basket | App-wide selection that survives navigation; review, remove, clear; savings estimates; **separate Archive and Trash** actions with their own confirm dialogs; verified ZIP to the default output folder; Trash with Undo |
+| Clean | Instant suggestions (large files, old WhatsApp media, leftover APKs, thumbnail caches, empty folders, zero-byte files) with review lists and smart pre-selection; **duplicate files** (SHA-256) with keep-one / keep-all; **similar photos** (dHash + sharpness) with suggested keeper; **WhatsApp files** by folder and month with filters and protected backups; **App caches** via optional Usage Access |
+| Compression | **Photos → WebP** (JPEG q80, PNG/screenshots lossless, 2560 px cap, EXIF copied, ≥3% smaller); **WAV → FLAC** (lossless, length/readability verified); **Videos → H.264/AAC MP4** (Balanced 1080p, Save space 720p, Fit under 16 MB / 50 MB; duration verified, HDR skipped); copies saved in the default output folder, originals → Trash |
+| Archives | One verified ZIP per Year / Quarter / Month (compressible-only default), basket Archive; **Archives** list with savings, entry viewer, extract selected or all into the output folder, move archive to Trash |
+| Jobs | Live progress with per-item percent for video, Cancel, result summary with saved bytes and every skipped/failed file with its reason; recent jobs in History; active-job banner on Clean |
+| Trash & History | Restorable Trash for files and folders, configurable 7–60 day expiry, auto-purge, restore / purge / empty, reclaimed ledger, Archives section, recent jobs, recent scans |
+| Settings | Default output folder, Trash retention + auto-purge, recent-file guard (Off / 3 / 7 / 14 days), protected folders list, theme System / Light / Dark, wallpaper colors (Android 12+), sound effects |
+| Interface & feel | Row tap = preview, checkbox = add/remove, contextual selection bars with counts/bytes/verb, confirmations that explain recovery, Undo in snackbars; animated bars, progress, checkboxes, tabs, basket bar and screen fades; synthesized Calm Grove sounds; Trunk logo in Home, onboarding and Settings; dark theme; 4-tab pill navigation |
 
 ## Install
 
 ### Download the APK
 
-Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v0.3.1: [`trunk-0.3.1.apk`](https://github.com/BlackPool25/trunk/releases/download/v0.3.1/trunk-0.3.1.apk) (3.3 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
+Grab the latest APK from **[Releases](https://github.com/BlackPool25/trunk/releases)** — for v1.0.0: [`trunk-1.0.0.apk`](https://github.com/BlackPool25/trunk/releases/download/v1.0.0/trunk-1.0.0.apk) (4.7 MB, signed release build, SHA-256 in the release notes). Allow install from unknown sources, open Trunk and grant All Files Access.
 
 ### Build from source
 
@@ -134,11 +134,11 @@ Trunk uses **Calm Grove**: warm sage paper, deep pine action, clay for reclaimab
 ## Privacy and safety
 
 - **No `INTERNET` permission** and no network libraries, analytics or crash reporting.
-- **Only one permission** is declared today: All Files Access (`MANAGE_EXTERNAL_STORAGE`) to read shared storage and manage files you explicitly select.
+- **Two permissions at most:** All Files Access (`MANAGE_EXTERNAL_STORAGE`) to read shared storage and manage files you explicitly select, plus optional Usage Access (`PACKAGE_USAGE_STATS`) used only by the App caches screen to read app storage sizes. Nothing is modified through Usage Access.
 - **What a scan reads:** directory names and `lstat` metadata (name, logical and allocated size, timestamps, inode, link count, type), plus `StatFs` for free/total space. Nothing else.
 - **What is never touched:** `Android/data`, `Android/obb`, `Android/sandbox`, `LOST.DIR`, `.android_secure`, `$RECYCLE.BIN`, `System Volume Information`, the app's own directory, system partitions, and symlinks.
-- **All data stays on the device.** The index lives in the app's private database and backup is disabled (`android:allowBackup="false"`).
-- **Safety rails for cleanup (as features land):** Trash on the same volume with restore window, verified replacements, protected folders, a 7-day recent-file guard, WhatsApp backup databases locked from bulk actions, and MediaStore refreshes after every move.
+- **All analysis and processing stay on the device.** The index and content hashes live in the app's private database; previews, hashing, photo/audio/video compression, archiving and extraction run locally. Backup is disabled (`android:allowBackup="false"`).
+- **Safety rails for every cleanup:** Trash on the same volume with a 7–60 day restore window (30 default, Undo on batch moves), verified originals (ZIP entry sizes, decoded WebP, FLAC track/duration, video duration) before replacements, protected folders, a recent-file guard (3 days default) that keeps fresh files out of cleanup pre-selection, WhatsApp backup databases locked from bulk actions, and MediaStore refreshes after every change.
 
 Read the full [privacy notes](docs/privacy.md).
 
@@ -152,7 +152,7 @@ The scan path is built for large phones: one syscall per entry, bounded queues, 
 | 100k files, mid-range phone | ≤ 10 s |
 | Rescan with no changes | Comparable walk time, zero file-row writes |
 | Dashboard aggregates | < 50 ms |
-| Release APK size | ~2.4 MB unsigned (R8) |
+| Release APK size | ~4.7 MB signed (R8; includes Media3 Transformer and ExifInterface) |
 
 Capture your own numbers with `adb logcat -s AuditorBench` while scanning.
 
@@ -163,10 +163,16 @@ app/src/main/java/dev/shreyas/storageauditor/
   core/         path normalization, exclusions, storage root
   model/        categories, sources, protection, trash/job/archive enums
   scan/         StatProvider, AndroidStatProvider, Classifier, ScanWalker,
-                DirReconciler, RollupCalculator, ScanDatabaseWriter, ScanCoordinator
-  data/         StatsRepository, Room entities, DAOs, AppDatabase
+                DirReconciler, RollupCalculator, ScanDatabaseWriter, ScanCoordinator, IndexRefresher
+  data/         StatsRepository, SelectionBasket, AppPreferences, Room entities, DAOs, AppDatabase
+  clean/        CleanAnalyzer (duplicate hashes, photo signatures), Similarity, CleanRepository
+  archive/      ArchiveManager (ZIP create/verify/extract), Periods, OutputFolders
+  jobs/         JobRunner, PhotoCompressor (WebP), FlacEncoder, VideoCompressor (Media3), VideoPresets
+  trash/        TrashManager (move/restore/purge, protection, retention)
   permissions/  All Files Access intents
-  ui/           AppRoot shell, onboarding, dashboard, formatting, theme
+  ui/           AppRoot shell, theme, dashboard, browser, basket, history, settings, onboarding,
+                clean (hub + reviews + duplicates + similar + WhatsApp + compression + period archives),
+                treemap, archives, jobs, apps, sound
 docs/           architecture, design, roadmap, privacy, testing, benchmarks, licenses, assets
 DESIGN.md       design system source of truth
 ```
@@ -183,7 +189,7 @@ DESIGN.md       design system source of truth
 | [Testing](docs/testing.md) | Unit and instrumented test suites, device QA checklist, known gaps |
 | [Benchmarks](docs/benchmarks.md) | Device measurement template and capture commands |
 | [Licenses](docs/licenses.md) | GPL-3.0, bundled OFL fonts, Apache-2.0 components |
-| [Releases](docs/releases/v0.3.1.md) | Release notes for v0.3.1 |
+| [Releases](docs/releases/v1.0.0.md) | Release notes for v1.0.0, including known limits |
 
 ## Roadmap at a glance
 
@@ -191,11 +197,8 @@ DESIGN.md       design system source of truth
 |---|---|
 | **v0.1** | Scan core, Room index, Home dashboard, permission flow, design system |
 | **v0.2** | Explore browse/search, category & folder details, app-wide Basket, Trash + Undo, History ledger, fixed storage bar |
-| **v0.3** (now) | Thumbnails, video frame posters, file preview, sorting, savings estimates in Basket/Preview, default output folder setting, basket Archive + Trash separation |
-| **v0.4** | Clean insights: duplicates, similar photos, WhatsApp screen, hidden caches, suggestions, Explore treemap |
-| **v0.5** | Photo → WebP, WAV → FLAC, period ZIP archives + extract, persistent job service |
-| **v0.6** | Video presets: Balanced, Save space, Fit under size |
-| **v0.7** | Apps & caches, protected folders, more settings, hardening, device QA, release signing |
+| **v0.3** | Thumbnails, video frames, preview, sorting, savings estimates, default output folder, basket Archive separated from Trash |
+| **v1.0** (now) | Clean hub (suggestions, duplicates, similar photos, WhatsApp files, App caches), Explore Map treemap, photo/audio/video compression with jobs, period ZIP archives, Archives viewer + extraction, protected folders, recent guard, retention, theme/wallpaper colors, sound effects, live index refresh, animations and logo in the app |
 
 Details and acceptance notes: [`docs/roadmap.md`](docs/roadmap.md).
 

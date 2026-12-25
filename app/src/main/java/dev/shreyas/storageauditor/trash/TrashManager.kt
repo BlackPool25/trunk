@@ -5,6 +5,7 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
 import dev.shreyas.storageauditor.core.SafePaths
+import dev.shreyas.storageauditor.data.AppPreferences
 import dev.shreyas.storageauditor.data.db.AppDatabase
 import dev.shreyas.storageauditor.data.db.ReclaimEntity
 import dev.shreyas.storageauditor.data.db.TrashEntity
@@ -19,7 +20,12 @@ import java.util.UUID
 class TrashManager(private val context: Context, private val db: AppDatabase) {
     private val root = SafePaths.normalize(Environment.getExternalStorageDirectory().absolutePath)
     private val trashRoot = File(root, "Android/media/${context.packageName}/.trash")
-    private val retentionMs = 30L * 24 * 60 * 60 * 1000
+    private val preferences = AppPreferences(context)
+
+    /** Retention follows the Settings value at the moment an item is trashed. */
+    private val retentionMs: Long get() = preferences.retentionDays * 24L * 60 * 60 * 1000
+
+    fun retentionDays(): Int = preferences.retentionDays
 
     data class MoveOutcome(
         val movedIds: List<Long>,
@@ -38,8 +44,9 @@ class TrashManager(private val context: Context, private val db: AppDatabase) {
         val now = System.currentTimeMillis()
         for (rawPath in paths.distinct()) {
             val path = SafePaths.normalize(rawPath)
-            if (!isAllowed(path)) {
-                errors.add("${File(path).name} is protected and was skipped")
+            val reason = rejectReason(path)
+            if (reason != null) {
+                errors.add("${File(path).name} $reason and was skipped")
                 continue
             }
             val source = File(path)
@@ -90,7 +97,7 @@ class TrashManager(private val context: Context, private val db: AppDatabase) {
     suspend fun restore(id: Long): Boolean {
         val row = db.trashDao().findById(id) ?: return false
         if (row.restoredAt != null) return false
-        if (!isAllowed(row.originalPath)) return false
+        if (!isRestorablePath(row.originalPath)) return false
         val source = File(row.trashedPath)
         if (!source.exists()) return false
         if (!isInsideTrash(source)) return false
@@ -155,7 +162,20 @@ class TrashManager(private val context: Context, private val db: AppDatabase) {
         return File(norm).isDirectory
     }
 
-    private fun isAllowed(path: String): Boolean {
+    private fun isAllowed(path: String): Boolean = rejectReason(path) == null
+
+    /** Returns a short reason why the path can't be trashed, or null when it's allowed. */
+    private fun rejectReason(path: String): String? {
+        if (!SafePaths.isUnderRoot(path, root)) return "is outside shared storage"
+        val relative = SafePaths.relativeTo(path, root)
+        if (relative.isEmpty()) return "is Internal storage itself"
+        if (SafePaths.isExcludedRelative(relative)) return "is a system folder"
+        if (SafePaths.isOwnAppDir(relative, context.packageName)) return "is Trunk's own folder"
+        if (preferences.isProtected(path)) return "is protected"
+        return null
+    }
+
+    private fun isRestorablePath(path: String): Boolean {
         if (!SafePaths.isUnderRoot(path, root)) return false
         val relative = SafePaths.relativeTo(path, root)
         if (relative.isEmpty()) return false
@@ -163,6 +183,9 @@ class TrashManager(private val context: Context, private val db: AppDatabase) {
         if (SafePaths.isOwnAppDir(relative, context.packageName)) return false
         return true
     }
+
+    /** True when the folder or anything inside it is user-protected. */
+    fun isProtected(path: String): Boolean = preferences.isProtected(path)
 
     private fun isInsideTrash(file: File): Boolean {
         val trashCanonical = runCatching { trashRoot.canonicalPath }.getOrDefault(trashRoot.absolutePath)

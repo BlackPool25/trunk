@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import dev.shreyas.storageauditor.core.SafePaths
 import dev.shreyas.storageauditor.core.StorageRoots
+import dev.shreyas.storageauditor.data.AppPreferences
 import dev.shreyas.storageauditor.data.BasketItem
 import dev.shreyas.storageauditor.data.SelectionBasket
 import dev.shreyas.storageauditor.data.db.AppDatabase
@@ -18,6 +19,8 @@ import dev.shreyas.storageauditor.trash.TrashManager
 import dev.shreyas.storageauditor.ui.dashboard.categoryLabel
 import dev.shreyas.storageauditor.ui.format.ByteFormat
 import dev.shreyas.storageauditor.ui.format.CountFormat
+import dev.shreyas.storageauditor.ui.sound.Sfx
+import dev.shreyas.storageauditor.ui.sound.SoundFx
 import androidx.sqlite.db.SimpleSQLiteQuery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,6 +38,8 @@ sealed interface BrowserTarget {
     data class FolderTarget(val path: String) : BrowserTarget
     data object AllFiles : BrowserTarget
 }
+
+enum class BrowserViewMode { LIST, MAP }
 
 enum class BrowserSort(val label: String) {
     SIZE_DESC("Largest first"),
@@ -88,9 +94,13 @@ data class BrowserUiState(
     val query: String = "",
     val categoryFilter: Category? = null,
     val sort: BrowserSort = BrowserSort.SIZE_DESC,
+    val viewMode: BrowserViewMode = BrowserViewMode.LIST,
+    val busyAction: Boolean = false,
     val confirm: DeletePrompt? = null,
     val snackbar: BrowserSnackbar? = null,
     val canDeleteFolder: Boolean = false,
+    val isProtected: Boolean = false,
+    val canProtect: Boolean = false,
     val folderPath: String? = null,
     val deadFolder: Boolean = false,
     val navigateBack: Boolean = false,
@@ -105,6 +115,7 @@ class BrowserViewModel(
     private val fileDao = db.fileDao()
     private val folderDao = db.folderDao()
     private val trash = TrashManager(application, db)
+    private val prefs = AppPreferences(application)
     private val coordinator = ScanCoordinator(
         db = db,
         statProvider = AndroidStatProvider(),
@@ -122,6 +133,12 @@ class BrowserViewModel(
 
     init {
         loadInitial()
+        // Any finished scan (auto-refresh, cleanup elsewhere) refreshes the visible list.
+        viewModelScope.launch {
+            ScanCoordinator.dataVersion.drop(1).collect {
+                if (!_state.value.busy) loadInitialInternal()
+            }
+        }
     }
 
     fun loadInitial() {
@@ -161,6 +178,27 @@ class BrowserViewModel(
                 category = file.category,
             ),
         )
+    }
+
+    /** Protects or unprotects the folder currently shown (folder screens only). */
+    fun toggleProtectFolder() {
+        val current = _state.value
+        val folderPath = current.folderPath ?: return
+        if (!current.canProtect) return
+        val protect = !current.isProtected
+        if (protect) prefs.protectFolder(folderPath) else prefs.unprotectFolder(folderPath)
+        SoundFx.play(getApplication(), if (protect) Sfx.CONFIRM else Sfx.DESELECT)
+        val normalized = SafePaths.normalize(folderPath)
+        _state.update {
+            it.copy(
+                isProtected = protect,
+                canDeleteFolder = !protect && trash.isAllowedFolderForWholeDelete(normalized),
+                snackbar = nextSnackbar(
+                    if (protect) "Folder protected — Trash is blocked for it and everything inside it"
+                    else "Folder unprotected — it can move to Trash again",
+                ),
+            )
+        }
     }
 
     fun askDeleteFolder() {
@@ -239,6 +277,105 @@ class BrowserViewModel(
         viewModelScope.launch { loadInitialInternal() }
     }
 
+    fun setViewMode(mode: BrowserViewMode) {
+        if (target != BrowserTarget.AllFiles) return
+        _state.update { it.copy(viewMode = mode) }
+    }
+
+    /** Adds every file currently matching this screen's filter (up to [SELECT_CAP]) to the basket. */
+    fun selectAllShown() {
+        if (_state.value.busyAction) return
+        _state.update { it.copy(busyAction = true) }
+        viewModelScope.launch {
+            val rows = withContext(Dispatchers.IO) {
+                runCatching { matchingRows(SELECT_CAP) }.getOrDefault(emptyList())
+            }
+            SelectionBasket.addAll(rows.map {
+                BasketItem(id = it.id, name = it.name, path = it.path, size = it.size, alloc = it.alloc, category = it.category)
+            })
+            _state.update {
+                it.copy(
+                    busyAction = false,
+                    snackbar = nextSnackbar(
+                        if (rows.isEmpty()) "Nothing to select here" else "Added ${rows.size} ${if (rows.size == 1) "file" else "files"} to the basket",
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Removes the files matching this screen's filter from the basket. */
+    fun deselectShown() {
+        if (_state.value.busyAction) return
+        _state.update { it.copy(busyAction = true) }
+        viewModelScope.launch {
+            val ids = withContext(Dispatchers.IO) {
+                runCatching { matchingIds() }.getOrDefault(emptyList())
+            }
+            val before = SelectionBasket.items.value.size
+            SelectionBasket.removeAll(ids)
+            val removed = before - SelectionBasket.items.value.size
+            _state.update {
+                it.copy(
+                    busyAction = false,
+                    snackbar = nextSnackbar(
+                        if (removed == 0) "No files from this list were in the basket" else "Removed $removed ${if (removed == 1) "file" else "files"} from the basket",
+                    ),
+                )
+            }
+        }
+    }
+
+    /** WHERE clause shared by paging, Select all and Deselect shown. */
+    private fun buildFilter(): Pair<String, List<Any?>> {
+        val sql = StringBuilder(" WHERE 1 = 1")
+        val args = ArrayList<Any?>()
+        when (target) {
+            is BrowserTarget.CategoryTarget -> {
+                sql.append(" AND category = ?")
+                args.add(target.category.name)
+            }
+            is BrowserTarget.FolderTarget -> {
+                val folderId = currentFolderId
+                if (folderId == null) {
+                    sql.append(" AND 0 = 1")
+                } else {
+                    sql.append(" AND folder_id = ?")
+                    args.add(folderId)
+                }
+            }
+            BrowserTarget.AllFiles -> {
+                val current = _state.value
+                if (current.categoryFilter != null) {
+                    sql.append(" AND category = ?")
+                    args.add(current.categoryFilter.name)
+                }
+                if (current.query.isNotEmpty()) {
+                    sql.append(" AND (name LIKE '%' || ? || '%' OR path LIKE '%' || ? || '%')")
+                    args.add(current.query)
+                    args.add(current.query)
+                }
+            }
+        }
+        return sql.toString() to args
+    }
+
+    private suspend fun matchingRows(limit: Int): List<BrowseFileRow> {
+        val (where, filterArgs) = buildFilter()
+        val sql = "SELECT id, name, path, size, alloc, mtime, category FROM files$where ORDER BY alloc DESC, id ASC LIMIT ?"
+        return fileDao.browseRaw(SimpleSQLiteQuery(sql, (filterArgs + limit).toTypedArray()))
+    }
+
+    private suspend fun matchingIds(): List<Long> = withContext(Dispatchers.IO) {
+        val (where, filterArgs) = buildFilter()
+        val sql = "SELECT id FROM files$where"
+        val ids = ArrayList<Long>()
+        db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, filterArgs.toTypedArray())).use { cursor ->
+            while (cursor.moveToNext()) ids.add(cursor.getLong(0))
+        }
+        ids
+    }
+
     private fun scheduleReload() {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
@@ -260,8 +397,10 @@ class BrowserViewModel(
         _state.update { current ->
             loaded.copy(
                 busy = current.busy,
+                busyAction = current.busyAction,
                 snackbar = current.snackbar,
                 navigateBack = current.navigateBack,
+                viewMode = current.viewMode,
             )
         }
     }
@@ -311,6 +450,7 @@ class BrowserViewModel(
                     val children = folderDao.childrenWithStats(folder.id)
                     val files = fetchFiles(sort, "", null, 0)
                     val relative = SafePaths.relativeTo(normalized, root)
+                    val protectedFolder = prefs.isProtected(normalized)
                     BrowserUiState(
                         title = if (normalized == root) "Internal storage" else folder.name,
                         explanation = if (relative.isEmpty()) {
@@ -324,7 +464,9 @@ class BrowserViewModel(
                         folders = children.map { BrowserFolder(it.id, it.name, it.path, it.alloc, it.fileCount) },
                         hasMore = files.size >= PAGE,
                         loading = false,
-                        canDeleteFolder = trash.isAllowedFolderForWholeDelete(normalized),
+                        canDeleteFolder = !protectedFolder && trash.isAllowedFolderForWholeDelete(normalized),
+                        isProtected = protectedFolder,
+                        canProtect = normalized != root,
                         folderPath = normalized,
                     )
                 }
@@ -352,30 +494,7 @@ class BrowserViewModel(
     }
 
     private suspend fun fetchFiles(sort: BrowserSort, query: String, categoryFilter: Category?, offset: Int): List<BrowserFile> {
-        val sql = StringBuilder("SELECT id, name, path, size, alloc, mtime, category FROM files WHERE 1 = 1")
-        val args = ArrayList<Any?>()
-        when (target) {
-            is BrowserTarget.CategoryTarget -> {
-                sql.append(" AND category = ?")
-                args.add(target.category.name)
-            }
-            is BrowserTarget.FolderTarget -> {
-                val folderId = currentFolderId ?: return emptyList()
-                sql.append(" AND folder_id = ?")
-                args.add(folderId)
-            }
-            BrowserTarget.AllFiles -> {
-                if (categoryFilter != null) {
-                    sql.append(" AND category = ?")
-                    args.add(categoryFilter.name)
-                }
-                if (query.isNotEmpty()) {
-                    sql.append(" AND (name LIKE '%' || ? || '%' OR path LIKE '%' || ? || '%')")
-                    args.add(query)
-                    args.add(query)
-                }
-            }
-        }
+        val (where, filterArgs) = buildFilter()
         val order = when (sort) {
             BrowserSort.SIZE_DESC -> "alloc DESC, id ASC"
             BrowserSort.SIZE_ASC -> "alloc ASC, id ASC"
@@ -383,10 +502,9 @@ class BrowserViewModel(
             BrowserSort.OLDEST -> "mtime ASC, id ASC"
             BrowserSort.NAME -> "name COLLATE NOCASE ASC, id ASC"
         }
-        sql.append(" ORDER BY ").append(order).append(" LIMIT ? OFFSET ?")
-        args.add(PAGE)
-        args.add(offset)
-        val rows: List<BrowseFileRow> = fileDao.browseRaw(SimpleSQLiteQuery(sql.toString(), args.toTypedArray()))
+        val sql = "SELECT id, name, path, size, alloc, mtime, category FROM files$where ORDER BY $order LIMIT ? OFFSET ?"
+        val args = filterArgs + PAGE + offset
+        val rows: List<BrowseFileRow> = fileDao.browseRaw(SimpleSQLiteQuery(sql, args.toTypedArray()))
         return rows.map { BrowserFile(it.id, it.name, it.path, it.size, it.alloc, it.mtime, it.category) }
     }
 
@@ -394,6 +512,7 @@ class BrowserViewModel(
 
     companion object {
         private const val PAGE = 80
+        private const val SELECT_CAP = 3000
     }
 }
 

@@ -10,9 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -29,27 +29,31 @@ class ScanCoordinator(
     private val now: () -> Long = System::currentTimeMillis,
     private val appPackage: String? = null,
 ) {
-    private val _progress = MutableStateFlow<ScanProgress?>(null)
-    val progress: StateFlow<ScanProgress?> = _progress.asStateFlow()
-    private val mutex = Mutex()
+    /** Shared across every ScanCoordinator instance so all screens see the same live scan. */
+    val progress: StateFlow<ScanProgress?> get() = sharedProgress
     private val rootNormalized = SafePaths.normalize(root)
     private val excluded: (String) -> Boolean = { relativePath ->
         SafePaths.isExcludedRelative(relativePath) ||
             (appPackage != null && SafePaths.isOwnAppDir(relativePath, appPackage))
     }
 
-    suspend fun scan(): ScanResult {
-        check(mutex.tryLock()) { "A scan is already running" }
+    /**
+     * Runs a scan, waiting for any other scan in this process to finish first. Progress, the
+     * scanning flag and the data-version counter are shared app-wide.
+     */
+    suspend fun scan(): ScanResult = scanMutex.withLock {
+        scanning.value = true
         try {
-            return runScan()
+            runScan()
         } finally {
-            mutex.unlock()
+            scanning.value = false
+            dataVersion.value = dataVersion.value + 1
         }
     }
 
     private suspend fun runScan(): ScanResult {
         val startedAt = now()
-        _progress.value = ScanProgress(ScanPhase.ENUMERATING)
+        sharedProgress.value = ScanProgress(ScanPhase.ENUMERATING)
         val scanId = db.scanDao().insert(ScanEntity(startedAt = startedAt, workers = workers))
         val writer = ScanDatabaseWriter(db)
         val folderIds = HashMap<String, Long>()
@@ -80,7 +84,7 @@ class ScanCoordinator(
             val timestamp = now()
             if (!force && timestamp - lastEmit < 100L) return
             lastEmit = timestamp
-            _progress.value = ScanProgress(phase, dirsDone, filesSeen, bytesSeen, currentDir, errorDirs, message)
+            sharedProgress.value = ScanProgress(phase, dirsDone, filesSeen, bytesSeen, currentDir, errorDirs, message)
         }
 
         try {
@@ -107,7 +111,7 @@ class ScanCoordinator(
                 }
             }
             flush()
-            _progress.value = ScanProgress(ScanPhase.ROLLUP, dirsDone, filesSeen, bytesSeen, message = null)
+            sharedProgress.value = ScanProgress(ScanPhase.ROLLUP, dirsDone, filesSeen, bytesSeen, message = null)
             withContext(writeContext) {
                 writer.rollup()
                 runCatching { db.openHelper.writableDatabase.execSQL("PRAGMA optimize") }
@@ -128,7 +132,7 @@ class ScanCoordinator(
                 foldersDeleted = counters.foldersDeleted,
             )
             db.scanDao().finish(scanId, finishedAt, totalFiles, dirsDone, totalBytes, freeBytes, totalStorage, workers, durationMs, true)
-            _progress.value = ScanProgress(ScanPhase.DONE, dirsDone, filesSeen, bytesSeen, currentDir = null, errorDirs = errorDirs)
+            sharedProgress.value = ScanProgress(ScanPhase.DONE, dirsDone, filesSeen, bytesSeen, currentDir = null, errorDirs = errorDirs)
             val filesPerSec = if (durationMs > 0) totalFiles * 1000L / durationMs else 0L
             Log.i(
                 "AuditorBench",
@@ -139,13 +143,13 @@ class ScanCoordinator(
         } catch (cancelled: CancellationException) {
             withContext(NonCancellable) {
                 finishIncomplete(scanId, startedAt, dirsDone)
-                _progress.value = ScanProgress(ScanPhase.CANCELLED, dirsDone, filesSeen, bytesSeen, null, errorDirs)
+                sharedProgress.value = ScanProgress(ScanPhase.CANCELLED, dirsDone, filesSeen, bytesSeen, null, errorDirs)
             }
             throw cancelled
         } catch (error: Exception) {
             withContext(NonCancellable) {
                 finishIncomplete(scanId, startedAt, dirsDone)
-                _progress.value = ScanProgress(ScanPhase.FAILED, dirsDone, filesSeen, bytesSeen, null, errorDirs, error.message ?: "Scan failed")
+                sharedProgress.value = ScanProgress(ScanPhase.FAILED, dirsDone, filesSeen, bytesSeen, null, errorDirs, error.message ?: "Scan failed")
             }
             Log.w("AuditorBench", "scan failed", error)
             val stats = ScanStats(
@@ -181,5 +185,19 @@ class ScanCoordinator(
                 complete = false,
             )
         }
+    }
+
+    companion object {
+        private val scanMutex = Mutex()
+        private val sharedProgress = MutableStateFlow<ScanProgress?>(null)
+
+        /** True while any scan is running anywhere in the app. */
+        val scanning = MutableStateFlow(false)
+
+        /** Bumped after every finished scan so open screens can refresh their lists. */
+        val dataVersion = MutableStateFlow(0L)
+
+        /** Shared live progress of whichever scan is running. */
+        val progressFlow: StateFlow<ScanProgress?> get() = sharedProgress
     }
 }
