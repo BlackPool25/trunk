@@ -265,7 +265,7 @@ fun PreviewDialog(
                 if (estimate != null) {
                     DetailLine("Estimated saving", "up to ${ByteFormat.format(estimate.estimatedSavedBytes)} · ${estimate.method.label}")
                     Text(
-                        "${estimate.note} Estimates only — compression and archiving are coming in the next release.",
+                        "${estimate.note} Estimates only — archiving is available from the basket; compression presets arrive later.",
                         style = typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),

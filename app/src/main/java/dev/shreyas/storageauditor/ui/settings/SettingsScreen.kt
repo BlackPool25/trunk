@@ -96,7 +96,7 @@ fun SettingsScreen(
                             Text("Default output folder", style = typography.titleLarge, color = scheme.onSurface)
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "Archives and compressed files will be saved in this folder by default. The setting is saved now and used when archiving and compression arrive in the next release.",
+                                "Archives created from the basket are saved in this folder. Compressed copies will use this folder too when compression ships.",
                                 style = typography.bodyMedium,
                                 color = scheme.onSurfaceVariant,
                             )

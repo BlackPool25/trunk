@@ -61,7 +61,7 @@ Run on a physical phone with USB debugging on, Android 11–16:
 ## Verified so far
 
 - Host: JDK 21, Gradle wrapper 9.6.0, Android SDK platform 37.2 installed.
-- `./gradlew :app:testDebugUnitTest` → 51 tests pass (includes storage-bar segmentation, savings-estimate rules, wide-tree deadlock regression, unresolved-lstat safety, inode/ctime change detection, backup-name false-positive cases).
+- `./gradlew :app:testDebugUnitTest` → 52 tests pass (includes storage-bar segmentation, savings and zip-estimate rules, wide-tree deadlock regression, unresolved-lstat safety, inode/ctime change detection, backup-name false-positive cases).
 - `./gradlew :app:assembleDebug` → builds `app/build/outputs/apk/debug/app-debug.apk`.
 - `./gradlew :app:assembleRelease` → builds a minified unsigned `app-release-unsigned.apk` (~2.4 MB).
 - `./gradlew :app:assembleDebugAndroidTest` → instrumented tests compile (suites updated for own-app directory exclusion, unreadable root, multi-batch folder resolution).
@@ -76,4 +76,4 @@ Run on a physical phone with USB debugging on, Android 11–16:
 
 ## Release signing (maintainer notes)
 
-The prebuilt releases are signed with a local release key kept outside the repository (`~/.config/trunk-release/trunk-release.jks`, password file alongside it, both chmod 600). Build `:app:assembleRelease`, zipalign with build-tools 36.0.0, then `apksigner sign` with that keystore; never commit the keystore or passwords. Keep the same key for all future releases so installed builds upgrade in place. Certificate SHA-256 for v0.3.0: `e3468ced3182dec8beda10ab5caf08b9c3eb7aaee04715bfbd4803e23819215f`.
+The prebuilt releases are signed with a local release key kept outside the repository (`~/.config/trunk-release/trunk-release.jks`, password file alongside it, both chmod 600). Build `:app:assembleRelease`, zipalign with build-tools 36.0.0, then `apksigner sign` with that keystore; never commit the keystore or passwords. Keep the same key for all future releases so installed builds upgrade in place. Certificate SHA-256 for v0.3.1: `e3468ced3182dec8beda10ab5caf08b9c3eb7aaee04715bfbd4803e23819215f`.

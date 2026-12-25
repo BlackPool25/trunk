@@ -58,4 +58,18 @@ object SavingsEstimator {
             else -> null
         }
     }
+
+    /** Expected ZIP size for the given file (best-effort estimate, used in archive confirmation). */
+    fun estimatedZipBytes(fileName: String, size: Long): Long {
+        if (size <= 0) return 0
+        val dot = fileName.lastIndexOf('.')
+        if (dot <= 0 || dot == fileName.length - 1) return size
+        val ext = fileName.substring(dot + 1).lowercase()
+        return when {
+            ext in TEXT_EXTS -> (size * 0.40).toLong()
+            ext == "pdf" -> (size * 0.90).toLong()
+            ext == "wav" -> (size * 0.55).toLong()
+            else -> size
+        }
+    }
 }

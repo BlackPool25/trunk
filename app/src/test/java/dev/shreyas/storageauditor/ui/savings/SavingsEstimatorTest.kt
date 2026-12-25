@@ -45,4 +45,13 @@ class SavingsEstimatorTest {
         assertNull(SavingsEstimator.estimate("empty.txt", 0))
         assertNotNull(SavingsEstimator.estimate("SVG.svg", 5_000))
     }
+
+    @Test fun `zip size estimates compressible and incompressible files`() {
+        assertEquals(4_000L, SavingsEstimator.estimatedZipBytes("notes.txt", 10_000))
+        assertEquals(9_000L, SavingsEstimator.estimatedZipBytes("report.pdf", 10_000))
+        assertEquals(5_500L, SavingsEstimator.estimatedZipBytes("voice.wav", 10_000))
+        assertEquals(10_000L, SavingsEstimator.estimatedZipBytes("clip.mp4", 10_000))
+        assertEquals(10_000L, SavingsEstimator.estimatedZipBytes("photo.jpg", 10_000))
+        assertEquals(0L, SavingsEstimator.estimatedZipBytes("x", 0))
+    }
 }

@@ -26,10 +26,12 @@ class TrashManager(private val context: Context, private val db: AppDatabase) {
         val movedCount: Int,
         val movedBytes: Long,
         val errors: List<String>,
+        val movedPaths: List<String> = emptyList(),
     )
 
     suspend fun moveToTrash(paths: List<String>, origin: TrashOrigin = TrashOrigin.USER): MoveOutcome {
         val ids = ArrayList<Long>()
+        val movedPaths = ArrayList<String>()
         val errors = ArrayList<String>()
         var movedBytes = 0L
         var moved = 0
@@ -77,11 +79,12 @@ class TrashManager(private val context: Context, private val db: AppDatabase) {
             )
             appendSidecar(id, path, dest.absolutePath, size, now)
             ids.add(id)
+            movedPaths.add(path)
             moved++
             movedBytes += size
             refreshMedia(listOf(path))
         }
-        return MoveOutcome(ids, moved, movedBytes, errors)
+        return MoveOutcome(ids, moved, movedBytes, errors, movedPaths)
     }
 
     suspend fun restore(id: Long): Boolean {

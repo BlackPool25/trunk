@@ -27,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -127,8 +128,9 @@ fun BasketRoute(onBack: () -> Unit) {
         onRemove = viewModel::remove,
         onClearAll = viewModel::clearAll,
         onAskDelete = viewModel::askDelete,
+        onAskArchive = viewModel::askArchive,
         onDismissConfirm = viewModel::dismissConfirm,
-        onConfirmDelete = viewModel::confirmDelete,
+        onConfirmAction = viewModel::confirmAction,
         onUndo = viewModel::undoDelete,
         onDismissSnackbar = viewModel::dismissSnackbar,
     )
@@ -141,8 +143,9 @@ fun BasketScreen(
     onRemove: (BasketItem) -> Unit,
     onClearAll: () -> Unit,
     onAskDelete: () -> Unit,
+    onAskArchive: () -> Unit,
     onDismissConfirm: () -> Unit,
-    onConfirmDelete: () -> Unit,
+    onConfirmAction: () -> Unit,
     onUndo: () -> Unit,
     onDismissSnackbar: (Long) -> Unit,
 ) {
@@ -176,32 +179,49 @@ fun BasketScreen(
                     shadowElevation = 10.dp,
                     border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.4f)),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(CountFormat.files(state.items.size.toLong()), style = typography.titleMedium, color = scheme.onSurface)
-                            Text(
-                                if (state.estimatedSaving > 0) {
-                                    "${ByteFormat.format(totalBytes)} · est. save ${ByteFormat.format(state.estimatedSaving)}"
-                                } else {
-                                    ByteFormat.format(totalBytes)
-                                },
-                                style = typography.bodySmall,
-                                color = scheme.onSurfaceVariant,
-                            )
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(CountFormat.files(state.items.size.toLong()), style = typography.titleMedium, color = scheme.onSurface)
+                                Text(
+                                    buildString {
+                                        append(ByteFormat.format(totalBytes))
+                                        if (state.estimatedSaving > 0) append(" · est. save ${ByteFormat.format(state.estimatedSaving)}")
+                                    },
+                                    style = typography.bodySmall,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                            }
                         }
-                        Button(
-                            onClick = onAskDelete,
-                            enabled = !state.busy,
-                            shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Move to Trash", style = typography.labelLarge)
+                            FilledTonalButton(
+                                onClick = onAskArchive,
+                                enabled = !state.busy,
+                                shape = RoundedCornerShape(26.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            ) {
+                                Icon(painterResource(R.drawable.ic_archive), contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Archive", style = typography.labelLarge, maxLines = 1)
+                            }
+                            Button(
+                                onClick = onAskDelete,
+                                enabled = !state.busy,
+                                shape = RoundedCornerShape(26.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            ) {
+                                Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Trash", style = typography.labelLarge, maxLines = 1)
+                            }
                         }
                     }
                 }
@@ -261,7 +281,7 @@ fun BasketScreen(
                                     )
                                     Spacer(Modifier.height(2.dp))
                                     Text(
-                                        "Estimates only, based on file type and size. Compression and archiving are coming in the next release.",
+                                        "Estimates only, based on file type and size. Archiving runs from this basket; compression presets arrive in a later release.",
                                         style = typography.bodySmall,
                                         color = scheme.onSurfaceVariant,
                                     )
@@ -277,8 +297,8 @@ fun BasketScreen(
         }
     }
 
-    if (state.confirm) {
-        AlertDialog(
+    when (state.confirm) {
+        BasketConfirm.DELETE -> AlertDialog(
             onDismissRequest = onDismissConfirm,
             shape = RoundedCornerShape(28.dp),
             containerColor = scheme.surface,
@@ -298,7 +318,7 @@ fun BasketScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = onConfirmDelete,
+                    onClick = onConfirmAction,
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
                 ) {
@@ -311,6 +331,55 @@ fun BasketScreen(
                 }
             },
         )
+        BasketConfirm.ARCHIVE -> {
+            val estimatedZip = state.estimatedZipBytes.coerceAtMost(totalBytes)
+            val estimatedSaving = (totalBytes - estimatedZip).coerceAtLeast(0)
+            val lowSaving = estimatedSaving < totalBytes / 100
+            AlertDialog(
+                onDismissRequest = onDismissConfirm,
+                shape = RoundedCornerShape(28.dp),
+                containerColor = scheme.surface,
+                titleContentColor = scheme.onSurface,
+                textContentColor = scheme.onSurfaceVariant,
+                title = {
+                    Text(
+                        if (state.items.size == 1) "Archive 1 item?" else "Archive ${state.items.size} items?",
+                        style = typography.titleLarge,
+                    )
+                },
+                text = {
+                    Text(
+                        buildString {
+                            append("A ZIP will be saved to Internal storage / ${state.outputFolder}/. ")
+                            append("Estimated zip size: ${ByteFormat.format(estimatedZip)}")
+                            if (estimatedSaving > 0) {
+                                append(" · estimated saving ${ByteFormat.format(estimatedSaving)}")
+                            }
+                            if (lowSaving) {
+                                append(". Most of these files are already compressed, so the ZIP will save little space.")
+                            }
+                            append(" Originals move to Trash after the ZIP is verified; space is freed when you purge Trash.")
+                        },
+                        style = typography.bodyMedium,
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = onConfirmAction,
+                        shape = RoundedCornerShape(24.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                    ) {
+                        Text(if (state.items.size == 1) "Archive item" else "Archive ${state.items.size} items", style = typography.labelLarge)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismissConfirm) {
+                        Text("Cancel", style = typography.labelLarge, color = scheme.primary)
+                    }
+                },
+            )
+        }
+        null -> Unit
     }
 }
 
